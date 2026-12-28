@@ -472,3 +472,280 @@
       if (ageSec <= 90) $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Online`;
       else if (ageSec <= pollAllowanceSec) $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Sparmodus OK`;
       else $("onlineVal").innerHTML = `<span class="dot dot-red"></span> Offline`;
+      const rssiTxt = st.wifi_rssi != null ? ` · WLAN ${st.wifi_rssi} dBm` : "";
+      $("onlineSub").textContent = `Letzte Meldung ${formatAgo(st.last_seen)}${rssiTxt}`;
+    }
+
+    if (!st.rtc_unix && !st.rtc_time_str) {
+      $("clockVal").textContent = "--:--";
+      $("clockSub").textContent = "Noch keine ESP-Uhrzeit";
+    } else {
+      const displayClock = st.rtc_time_str || new Date(st.rtc_unix * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      if (st.rtc_unix && st.last_seen) {
+        const driftSec = Math.abs(Math.round(new Date(st.last_seen).getTime() / 1000) - Number(st.rtc_unix));
+        if (driftSec <= 60) {
+          $("clockVal").innerHTML = `<span class="dot dot-green"></span> ${escapeHtml(displayClock)}`;
+          $("clockSub").textContent = "Synchron mit Echtzeit";
+        } else {
+          $("clockVal").innerHTML = `<span class="dot dot-amber"></span> ${escapeHtml(displayClock)}`;
+          $("clockSub").textContent = `Abweichung: ca. ${Math.round(driftSec / 60)} Min.!`;
+        }
+      } else {
+        $("clockVal").textContent = displayClock;
+        $("clockSub").textContent = "Gemeldete RTC-Zeit";
+      }
+    }
+
+    const bCard = $("batteryCard");
+    if (st.battery_voltage == null) {
+      bCard.classList.add("hidden");
+    } else {
+      bCard.classList.remove("hidden");
+      const v = Number(st.battery_voltage);
+      const src = appSettings?.power_source || "battery_lead";
+      const dipTxt = st.min_load_voltage != null ? ` · Unter Last: ${Number(st.min_load_voltage).toFixed(1)} V` : "";
+      if (src === "mains") {
+        $("batteryLabel").textContent = "Netzteil (230 V)";
+        $("batteryVal").innerHTML = `<span class="dot dot-green"></span> ${v.toFixed(2)} V`;
+        $("batteryBarWrap").classList.add("hidden");
+        $("batterySub").textContent = `Netzbetrieb${dipTxt}`;
+      } else {
+        $("batteryLabel").textContent = src === "battery_lifepo4" ? "LiFePO4-Akku" : "12V-Autobatterie";
+        $("batteryBarWrap").classList.remove("hidden");
+        const minV = src === "battery_lifepo4" ? 12.0 : 11.7;
+        const maxV = src === "battery_lifepo4" ? 13.4 : 12.7;
+        const pct = Math.max(0, Math.min(100, Math.round(((v - minV) / (maxV - minV)) * 100)));
+        const warnV = src === "battery_lifepo4" ? 12.8 : 12.1;
+        const critV = src === "battery_lifepo4" ? 12.4 : 11.8;
+        let dotClass = "dot-green", color = "var(--green)", hint = `ca. ${pct} % geladen`;
+        if (v <= critV) { dotClass = "dot-red"; color = "var(--red)"; hint = "Batterie dringend laden!"; }
+        else if (v <= warnV) { dotClass = "dot-amber"; color = "var(--amber)"; hint = "Batterie bald laden"; }
+        $("batteryVal").innerHTML = `<span class="dot ${dotClass}"></span> ${v.toFixed(2)} V`;
+        $("batteryFill").style.width = `${pct}%`;
+        $("batteryFill").style.background = color;
+        $("batterySub").textContent = `${hint}${dipTxt}`;
+      }
+    }
+  }
+
+  function renderGlobalAlert() {
+    const errors = feedingsData.filter((f) => f.last_error);
+    const el = $("globalAlert");
+    if (errors.length > 0) {
+      el.classList.remove("hidden");
+      el.innerHTML = `<span>⚠️ ${errors.length} Störung(en): ${escapeHtml(errors[0].name)} – ${escapeHtml(errors[0].last_error)}</span>`;
+    } else {
+      el.classList.add("hidden");
+    }
+  }
+
+  function renderFeedings() {
+    const soakMin = appSettings?.default_soak_minutes ?? 180;
+    const retryTxt = appSettings?.retry_enabled ? "Auto-Retry aktiv" : "Auto-Retry aus";
+    $("soakBannerVal").textContent = formatDuration(soakMin);
+    const wrap = $("feedingsList");
+    wrap.innerHTML = "";
+
+    feedingsData.forEach((f) => {
+      const calcCobTime = f.custom_soak ? f.cob_time : subtractMinutes(f.lid_time, soakMin);
+      const lidBadge = f.lid_state === "closed"
+        ? `<span class="badge badge-closed">🔒 Deckel ZU</span>`
+        : f.lid_state === "open"
+        ? `<span class="badge badge-open">🔓 Deckel OFFEN</span>`
+        : `<span class="badge badge-unknown">• Sensor n. v.</span>`;
+
+      const card = document.createElement("div");
+      card.className = `card ${!f.enabled ? "disabled-card" : ""} ${f.last_error ? "has-error" : ""}`;
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-title-group">
+            <span class="card-title">${escapeHtml(f.name)}</span>
+            ${lidBadge}
+          </div>
+          <label class="switch" title="Fütterung aktivieren">
+            <input type="checkbox" ${f.enabled ? "checked" : ""} data-field="enabled" data-id="${f.id}" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        ${f.last_error ? `
+          <div class="error-strip">
+            <span>⚠️ ${escapeHtml(f.last_error)}</span>
+            <button class="btn btn-outline btn-sm" data-clear-error="${f.id}">OK</button>
+          </div>
+        ` : ""}
+        <div class="times-grid">
+          <div class="time-box">
+            <div class="time-box-head"><span>1. Cobs ins Wasser</span><span>Ch ${f.cob_channel}</span></div>
+            <input type="time" class="time-input" value="${escapeHtml(calcCobTime)}" ${!f.custom_soak ? "disabled" : ""} data-field="cob_time" data-id="${f.id}" />
+            <div class="time-hint">${f.custom_soak ? "Eigene Abwurfzeit" : `Auto (−${formatDuration(soakMin)})`}</div>
+          </div>
+          <div class="time-box">
+            <div class="time-box-head"><span>2. Fressdeckel auf</span><span>Ch ${f.lid_channel}</span></div>
+            <input type="time" class="time-input" value="${escapeHtml(f.lid_time)}" data-field="lid_time" data-id="${f.id}" />
+            <div class="time-hint">${f.lid_state === "closed" ? `Bereit · ${retryTxt}` : retryTxt}</div>
+          </div>
+        </div>
+        <div class="sub-controls">
+          <label class="check-inline"><input type="checkbox" ${f.custom_soak ? "checked" : ""} data-field="custom_soak" data-id="${f.id}" /> Eigene Einweichzeit</label>
+          <label class="check-inline"><input type="checkbox" ${f.cob_enabled ? "checked" : ""} data-field="cob_enabled" data-id="${f.id}" /> Cobs aktiv</label>
+          <label class="check-inline"><input type="checkbox" ${f.lid_enabled ? "checked" : ""} data-field="lid_enabled" data-id="${f.id}" /> Deckel aktiv</label>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-teal" data-trigger="cob" data-id="${f.id}">💧 Cobs abwerfen</button>
+          <button class="btn btn-green" data-trigger="lid" data-id="${f.id}">⬆️ Deckel öffnen</button>
+        </div>`;
+      wrap.appendChild(card);
+    });
+  }
+
+  $("feedingsList").addEventListener("change", async (e) => {
+    const id = Number(e.target.dataset.id);
+    const field = e.target.dataset.field;
+    if (!id || !field) return;
+    if ((field === "lid_time" || field === "cob_time") && !e.target.value) return;
+    const f = feedingsData.find((x) => x.id === id);
+    if (!f) return;
+
+    const soakMin = appSettings?.default_soak_minutes ?? 180;
+    const patch = { updated_at: new Date().toISOString() };
+    if (e.target.type === "checkbox") {
+      patch[field] = e.target.checked;
+      if (field === "custom_soak" && !e.target.checked) patch.cob_time = subtractMinutes(f.lid_time, soakMin);
+    } else {
+      patch[field] = e.target.value;
+      if (field === "lid_time" && !f.custom_soak) patch.cob_time = subtractMinutes(e.target.value, soakMin);
+    }
+
+    const { error } = await sb.from("feedings").update(patch).eq("id", id);
+    if (error) { showToast("Fehler beim Speichern!"); return; }
+    showToast(`${f.name} gespeichert`);
+    loadAll(false);
+  });
+
+  $("feedingsList").addEventListener("click", async (e) => {
+    const clearBtn = e.target.closest("[data-clear-error]");
+    if (clearBtn) {
+      const { error } = await sb.from("feedings").update({ last_error: null }).eq("id", Number(clearBtn.dataset.clearError));
+      if (error) { showToast("Konnte Störung nicht quittieren."); return; }
+      showToast("Störung quittiert");
+      loadAll(false);
+      return;
+    }
+
+    const trigBtn = e.target.closest("[data-trigger]");
+    if (!trigBtn) return;
+    const action = trigBtn.dataset.trigger;
+    const f = feedingsData.find((x) => x.id === Number(trigBtn.dataset.id));
+    if (!f) return;
+
+    const isCob = action === "cob";
+    $("modalTitle").textContent = isCob ? `${f.name}: Cobs jetzt abwerfen?` : `${f.name}: Deckel jetzt öffnen?`;
+    $("modalText").textContent = isCob
+      ? `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an das Heucobs-Fach (Kanal ${f.cob_channel}).`
+      : `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an den Fressdeckel (Kanal ${f.lid_channel}).`;
+
+    const warnEl = $("modalWarn");
+    if (isCob && f.lid_state === "open") {
+      warnEl.textContent = "Achtung: Der Fressdeckel meldet aktuell OFFEN! Trockene Heucobs könnten ins offene Fach fallen.";
+      warnEl.classList.remove("hidden");
+    } else {
+      warnEl.classList.add("hidden");
+    }
+
+    pendingModalAction = { feeding: f, action };
+    $("confirmModal").classList.remove("hidden");
+  });
+
+  $("modalCancel").addEventListener("click", () => {
+    pendingModalAction = null;
+    $("confirmModal").classList.add("hidden");
+  });
+
+  $("modalConfirm").addEventListener("click", async () => {
+    if (!pendingModalAction) return;
+    const { feeding, action } = pendingModalAction;
+    const channel = action === "cob" ? feeding.cob_channel : feeding.lid_channel;
+
+    $("modalConfirm").disabled = true;
+    const { error } = await sb.from("commands").insert({
+      feeding_id: feeding.id, action, channel, created_by: currentUser?.email || "Web-App"
+    });
+    $("modalConfirm").disabled = false;
+    $("confirmModal").classList.add("hidden");
+    pendingModalAction = null;
+
+    if (error) { showToast("Befehl konnte nicht gesendet werden."); return; }
+    showToast(appSettings?.power_mode === "hybrid"
+      ? "Befehl gesendet (ESP32 führt ihn sofort oder beim nächsten Aufwachen aus)"
+      : "Befehl gesendet – ESP32 löst aus…");
+    setTimeout(() => loadAll(true), 3000);
+  });
+
+  function renderSettings() {
+    if (!appSettings) return;
+    const mins = appSettings.default_soak_minutes;
+    $("setSoakHours").value = Math.floor(mins / 60);
+    $("setSoakMins").value = mins % 60;
+    $("setPulseMs").value = appSettings.pulse_ms;
+    $("setBlockCobIfOpen").checked = appSettings.block_cob_if_lid_open;
+    $("setRetryEnabled").checked = appSettings.retry_enabled;
+    $("setRetryMax").value = appSettings.retry_max_attempts;
+    $("setRetryInterval").value = appSettings.retry_interval_min;
+    $("setPowerSource").value = appSettings.power_source;
+    $("setPowerMode").value = appSettings.power_mode;
+    $("setSleepPoll").value = appSettings.sleep_poll_min;
+  }
+
+  $("saveSettingsBtn").addEventListener("click", async () => {
+    const newSoak = Number($("setSoakHours").value) * 60 + Number($("setSoakMins").value);
+    if (newSoak < 15) { showToast("Einweichzeit mindestens 15 Minuten."); return; }
+    const patch = {
+      default_soak_minutes: newSoak,
+      pulse_ms: Number($("setPulseMs").value),
+      block_cob_if_lid_open: $("setBlockCobIfOpen").checked,
+      retry_enabled: $("setRetryEnabled").checked,
+      retry_max_attempts: Number($("setRetryMax").value),
+      retry_interval_min: Number($("setRetryInterval").value),
+      power_source: $("setPowerSource").value,
+      power_mode: $("setPowerMode").value,
+      sleep_poll_min: Number($("setSleepPoll").value),
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from("settings").update(patch).eq("id", 1);
+    if (error) { showToast("Fehler beim Speichern!"); return; }
+
+    const results = await Promise.all(
+      feedingsData.filter((f) => !f.custom_soak).map((f) =>
+        sb.from("feedings").update({
+          cob_time: subtractMinutes(f.lid_time, newSoak),
+          updated_at: new Date().toISOString()
+        }).eq("id", f.id)
+      )
+    );
+    showToast(results.some((r) => r.error)
+      ? "Einstellungen gespeichert, aber nicht alle Zeiten aktualisiert."
+      : "Einstellungen & Einweichzeiten aktualisiert");
+    loadAll(false);
+  });
+
+  function renderLogs(rows) {
+    const list = $("logsList");
+    if (!rows.length) {
+      list.innerHTML = `<p style="color:var(--muted);">Noch keine Einträge vorhanden.</p>`;
+      return;
+    }
+    list.innerHTML = rows.map((r) => {
+      const t = new Date(r.created_at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const amp = r.measured_amp != null ? ` (${Number(r.measured_amp).toFixed(1)} A)` : "";
+      return `
+        <div class="log-item">
+          <span class="log-tag lvl-${escapeHtml(r.level)}">${escapeHtml(r.level)}</span>
+          <div><div>${escapeHtml(r.message)}${escapeHtml(amp)}</div><div class="log-time">${t}</div></div>
+        </div>`;
+    }).join("");
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
