@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" type="image/jpeg" href="icon.jpeg" />
+  <link rel="apple-touch-icon" href="icon.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -220,4 +220,115 @@
       background: var(--teal-light);
       border: 1px solid #bfe3ee;
       border-radius: 14px;
-      padding: 10px
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    /* Feeding Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(11, 37, 69, 0.04);
+    }
+    .card.disabled-card { opacity: 0.68; }
+    .card.has-error { border-color: #f87171; box-shadow: 0 0 0 2px rgba(220,38,38,0.08); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 1.06rem; font-weight: 800; color: var(--navy); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-closed { background: var(--green-light); color: #2f6f12; }
+    .badge-open { background: var(--teal-light); color: #0a5f78; }
+    .badge-unknown { background: #eef2f6; color: var(--muted); }
+
+    /* Toggle Switch */
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd5e1; border-radius: 99px; transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px;
+      left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .times-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .time-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .time-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .time-input {
+      width: 100%;
+      padding: 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #fff;
+    }
+    .time-input:disabled { background: #eef3f8; color: #475569; }
+    .time-hint { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
+
+    .sub-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .check-inline { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text); }
+
+    .error-strip {
+      background: var(--red-light);
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
