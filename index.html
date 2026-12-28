@@ -12,6 +12,7 @@
   <link rel="icon" type="image/jpeg" href="icon.jpeg" />
   <link rel="apple-touch-icon" href="icon.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --navy: #0B2545; --teal: #0E86A8; --teal-light: #e7f5f9;
@@ -24,43 +25,45 @@
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; padding-bottom: 40px; }
     .hidden { display: none !important; }
     .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(160deg, #eaf4f8 0%, #f3f6fa 60%, #edf7e8 100%); }
-    .login-card { width: 100%; max-width: 390px; background: var(--card); border-radius: 22px; padding: 28px 24px; box-shadow: 0 12px 32px rgba(11,37,69,.10); text-align: center; }
-    .login-logo { width: 155px; max-width: 60%; height: auto; margin: 0 auto 8px; display: block; }
-    .login-sub { color: var(--muted); font-size: .92rem; margin: 0 0 22px; }
-    .field { text-align: left; margin-bottom: 14px; }
-    .field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 5px; color: var(--navy); }
-    .field input, .field select { width: 100%; padding: 12px 13px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 1rem; background: #fff; color: var(--text); }
+    .login-card { width: 100%; max-width: 400px; background: var(--card); border-radius: 22px; padding: 28px 24px; box-shadow: 0 12px 32px rgba(11,37,69,.10); text-align: center; }
+    .login-logo { width: 145px; max-width: 58%; height: auto; margin: 0 auto 8px; display: block; }
+    .login-sub { color: var(--muted); font-size: .92rem; margin: 0 0 18px; }
+    .link-btn { background: none; border: none; color: var(--teal); font-weight: 600; font-size: .88rem; cursor: pointer; margin-top: 12px; text-decoration: underline; }
+    .field { text-align: left; margin-bottom: 13px; }
+    .field label { display: block; font-size: .84rem; font-weight: 600; margin-bottom: 5px; color: var(--navy); }
+    .field input, .field select { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: .98rem; background: #fff; color: var(--text); }
     .field input:focus, .field select:focus { outline: none; border-color: var(--teal); }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 11px; padding: 11px 15px; font-size: .94rem; font-weight: 600; cursor: pointer; transition: transform .08s ease, opacity .15s ease; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 11px; padding: 11px 14px; font-size: .93rem; font-weight: 600; cursor: pointer; transition: transform .08s ease, opacity .15s ease; text-decoration: none; }
     .btn:active { transform: scale(.98); }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
     .btn-primary { background: var(--navy); color: #fff; width: 100%; }
     .btn-teal { background: var(--teal); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); }
-    .btn-sm { padding: 7px 11px; font-size: .84rem; border-radius: 9px; }
+    .btn-danger { background: var(--red-light); color: var(--red); }
+    .btn-sm { padding: 7px 11px; font-size: .82rem; border-radius: 9px; }
     header { background: var(--navy); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 3px 12px rgba(11,37,69,.16); }
     .header-inner { max-width: 780px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand img { width: 38px; height: 38px; border-radius: 10px; background: #fff; padding: 2px; object-fit: contain; }
     .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: .2px; }
-    .brand-user { font-size: .74rem; color: #b7ccdf; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .brand-user { font-size: .74rem; color: #b7ccdf; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .header-actions { display: flex; gap: 8px; }
-    .icon-btn { background: rgba(255,255,255,.13); color: #fff; border: none; border-radius: 10px; padding: 8px 11px; font-size: .85rem; font-weight: 600; cursor: pointer; }
+    .icon-btn { background: rgba(255,255,255,.13); color: #fff; border: none; border-radius: 10px; padding: 8px 11px; font-size: .84rem; font-weight: 600; cursor: pointer; }
     main { max-width: 780px; margin: 0 auto; padding: 14px; }
     .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-    .stat-label { font-size: .76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
-    .stat-val { font-size: 1.05rem; font-weight: 800; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-    .stat-sub { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+    .stat-label { font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+    .stat-val { font-size: 1.04rem; font-weight: 800; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+    .stat-sub { font-size: .77rem; color: var(--muted); margin-top: 2px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .dot-green { background: var(--green); } .dot-amber { background: var(--amber); } .dot-red { background: var(--red); } .dot-gray { background: #94a3b8; }
     .batt-bar { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
     .batt-fill { height: 100%; border-radius: 99px; transition: width .3s ease; }
-    .banner { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: .9rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .banner { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: .9rem; font-weight: 600; }
     .banner-error { background: var(--red-light); color: #991b1b; border: 1px solid #fecaca; }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e5edf5; padding: 5px; border-radius: 13px; margin-bottom: 14px; }
-    .tab-btn { border: none; background: transparent; padding: 9px 6px; border-radius: 10px; font-weight: 700; font-size: .88rem; color: var(--muted); cursor: pointer; }
+    .tabs { display: flex; gap: 5px; background: #e5edf5; padding: 5px; border-radius: 13px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; border: none; background: transparent; padding: 9px 4px; border-radius: 10px; font-weight: 700; font-size: .82rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
     .tab-btn.active { background: #fff; color: var(--navy); box-shadow: 0 2px 6px rgba(11,37,69,.08); }
     .soak-strip { background: var(--teal-light); border: 1px solid #bfe3ee; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: .9rem; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(11,37,69,.04); }
@@ -68,11 +71,12 @@
     .card.has-error { border-color: #f87171; box-shadow: 0 0 0 2px rgba(220,38,38,.08); }
     .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .card-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .card-title { font-size: 1.06rem; font-weight: 800; color: var(--navy); }
-    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; font-size: .76rem; font-weight: 700; }
+    .card-title { font-size: 1.05rem; font-weight: 800; color: var(--navy); }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; font-size: .75rem; font-weight: 700; }
     .badge-closed { background: var(--green-light); color: #2f6f12; }
     .badge-open { background: var(--teal-light); color: #0a5f78; }
     .badge-unknown { background: #eef2f6; color: var(--muted); }
+    .badge-owner { background: #e8eef8; color: var(--navy); }
     .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 99px; transition: .2s; }
@@ -82,22 +86,30 @@
     .times-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .time-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
     .time-box-head { display: flex; align-items: center; justify-content: space-between; font-size: .78rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
-    .time-input { width: 100%; padding: 8px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 1.08rem; font-weight: 700; color: var(--navy); background: #fff; }
+    .time-input { width: 100%; padding: 8px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 1.06rem; font-weight: 700; color: var(--navy); background: #fff; }
     .time-input:disabled { background: #eef3f8; color: #475569; }
     .time-hint { font-size: .74rem; color: var(--muted); margin-top: 5px; }
     .sub-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: .83rem; color: var(--muted); }
     .check-inline { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text); }
     .error-strip { background: var(--red-light); color: #991b1b; border-radius: 10px; padding: 8px 10px; font-size: .84rem; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ok-strip { background: var(--green-light); color: #2f6f12; border-radius: 10px; padding: 8px 10px; font-size: .86rem; font-weight: 600; margin-bottom: 14px; }
     .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 520px) { .settings-grid { grid-template-columns: 1fr; } }
+    .qr-panel { margin-top: 14px; padding: 14px; background: #f8fafc; border: 1.5px dashed #b9c9db; border-radius: 14px; text-align: center; }
+    #qrBox { display: inline-block; background: #fff; padding: 12px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin: 10px 0; }
+    #qrBox img, #qrBox canvas { display: block; margin: 0 auto; }
+    .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #edf2f7; flex-wrap: wrap; }
+    .list-row:last-child { border-bottom: none; }
+    .row-main { min-width: 170px; flex: 1; }
+    .row-title { font-weight: 700; color: var(--navy); font-size: .95rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .row-sub { font-size: .79rem; color: var(--muted); }
+    .row-actions { display: flex; gap: 6px; }
     .log-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #edf2f7; font-size: .88rem; }
     .log-item:last-child { border-bottom: none; }
     .log-tag { font-size: .72rem; font-weight: 800; padding: 3px 7px; border-radius: 7px; text-transform: uppercase; flex-shrink: 0; margin-top: 2px; }
-    .lvl-ok { background: var(--green-light); color: #2f6f12; }
-    .lvl-info { background: var(--teal-light); color: #0a5f78; }
-    .lvl-warn { background: var(--amber-light); color: #92400e; }
-    .lvl-error { background: var(--red-light); color: #991b1b; }
+    .lvl-ok { background: var(--green-light); color: #2f6f12; } .lvl-info { background: var(--teal-light); color: #0a5f78; }
+    .lvl-warn { background: var(--amber-light); color: #92400e; } .lvl-error { background: var(--red-light); color: #991b1b; }
     .log-time { font-size: .76rem; color: var(--muted); }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(11,37,69,.55); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50; }
     .modal { background: #fff; border-radius: 18px; max-width: 380px; width: 100%; padding: 20px; box-shadow: 0 20px 45px rgba(0,0,0,.22); }
@@ -114,6 +126,7 @@
   <div class="login-card">
     <img src="logo.png" alt="CobDrop Logo" class="login-logo" onerror="this.style.display='none'" />
     <p class="login-sub">Passwortgeschützte Heucobs-Steuerung</p>
+    <div id="loginInviteHint" class="ok-strip hidden"></div>
     <form id="loginForm">
       <div class="field">
         <label for="emailInput">E-Mail</label>
@@ -126,6 +139,41 @@
       <div id="loginError" class="error-strip hidden" style="justify-content:center;"></div>
       <button type="submit" id="loginBtn" class="btn btn-primary">Anmelden</button>
     </form>
+    <button type="button" id="backToInviteBtn" class="link-btn hidden">Zurück zur Einladung</button>
+  </div>
+</section>
+
+<section id="inviteView" class="login-wrap hidden">
+  <div class="login-card">
+    <img src="logo.png" alt="CobDrop Logo" class="login-logo" onerror="this.style.display='none'" />
+    <h2 style="margin:0 0 6px; color:var(--navy); font-size:1.25rem;">Einladung zu CobDrop</h2>
+    <p id="inviteStatusText" class="login-sub">Prüfe Einladungslink…</p>
+    <div id="inviteError" class="error-strip hidden" style="justify-content:center;"></div>
+    <form id="inviteForm" class="hidden">
+      <div class="field">
+        <label for="invNameInput">Dein Name (fürs Protokoll)</label>
+        <input id="invNameInput" type="text" required placeholder="z. B. Anna" />
+      </div>
+      <div class="field">
+        <label for="invEmailInput">E-Mail</label>
+        <input id="invEmailInput" type="email" autocomplete="email" required placeholder="anna@beispiel.de" />
+      </div>
+      <div class="field">
+        <label for="invPasswordInput">Eigenes Passwort (mind. 6 Zeichen)</label>
+        <input id="invPasswordInput" type="password" minlength="6" autocomplete="new-password" required placeholder="••••••••" />
+      </div>
+      <button type="submit" id="invSubmitBtn" class="btn btn-green" style="width:100%;">Zugang erstellen &amp; starten</button>
+    </form>
+    <button type="button" id="inviteHasAccountBtn" class="link-btn">Ich habe schon ein Konto (Anmelden)</button>
+  </div>
+</section>
+
+<section id="noAccessView" class="login-wrap hidden">
+  <div class="login-card">
+    <img src="logo.png" alt="CobDrop Logo" class="login-logo" onerror="this.style.display='none'" />
+    <h2 style="margin:0 0 8px; color:var(--navy);">Kein aktiver Zugang</h2>
+    <p class="login-sub">Dein Konto ist nicht für CobDrop freigeschaltet oder wurde entfernt. Bitte nutze einen gültigen Einladungslink.</p>
+    <button type="button" id="noAccessLogoutBtn" class="btn btn-primary">Abmelden</button>
   </div>
 </section>
 
@@ -170,32 +218,81 @@
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="feedings">Fütterungen</button>
-      <button class="tab-btn" data-tab="settings">Einstellungen</button>
+      <button class="tab-btn owner-only hidden" data-tab="access">Zugänge</button>
+      <button class="tab-btn owner-only hidden" data-tab="settings">Optionen</button>
       <button class="tab-btn" data-tab="logs">Protokoll</button>
     </div>
 
     <div id="tab-feedings">
       <div class="soak-strip">
         <div><strong>Standard-Einweichzeit:</strong> <span id="soakBannerVal">3 Std. 00 Min.</span></div>
-        <button class="btn btn-outline btn-sm" id="jumpToSettingsBtn">Ändern</button>
+        <button class="btn btn-outline btn-sm owner-only hidden" id="jumpToSettingsBtn">Ändern</button>
       </div>
       <div id="feedingsList"></div>
     </div>
 
-    <div id="tab-settings" class="hidden">
+    <div id="tab-access" class="hidden">
       <div class="card">
-        <h3 style="margin-top:0; color:var(--navy);">Einweichzeit & Sicherheit</h3>
+        <h3 style="margin-top:0; color:var(--navy);">Reitbeteiligung einladen</h3>
         <div class="settings-grid">
           <div class="field">
-            <label for="setSoakHours">Standard-Einweichzeit (Stunden)</label>
-            <select id="setSoakHours"></select>
+            <label for="newInvLabel">Name / Bezeichnung</label>
+            <input id="newInvLabel" type="text" placeholder="z. B. Anna (Reitbeteiligung)" />
           </div>
           <div class="field">
-            <label for="setSoakMins">Zusätzliche Minuten</label>
-            <select id="setSoakMins">
-              <option value="0">00 Min.</option><option value="15">15 Min.</option>
-              <option value="30">30 Min.</option><option value="45">45 Min.</option>
+            <label for="newInvExpiry">Link-Gültigkeit</label>
+            <select id="newInvExpiry">
+              <option value="24">24 Stunden</option>
+              <option value="168" selected>7 Tage</option>
+              <option value="720">30 Tage</option>
+              <option value="0">Ohne Ablauf</option>
             </select>
+          </div>
+          <div class="field">
+            <label for="newInvUses">Wie oft nutzbar?</label>
+            <select id="newInvUses">
+              <option value="1" selected>1× (Einmal-Link, empfohlen)</option>
+              <option value="3">3× nutzbar</option>
+              <option value="5">5× nutzbar</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-green" style="width:100%;" id="createInviteBtn">Link &amp; QR-Code erstellen</button>
+          </div>
+        </div>
+
+        <div id="qrPanel" class="qr-panel hidden">
+          <div style="font-weight:800; color:var(--navy);" id="qrPanelTitle">Einladung bereit</div>
+          <div id="qrBox"></div>
+          <div class="field" style="margin:8px 0 10px;">
+            <input id="qrLinkInput" type="text" readonly style="font-size:.82rem; background:#fff;" />
+          </div>
+          <div class="action-row">
+            <button type="button" class="btn btn-teal btn-sm" id="copyInviteBtn">Link kopieren</button>
+            <a id="waInviteLink" class="btn btn-green btn-sm" target="_blank" rel="noopener">Per WhatsApp teilen</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Offene Einladungen</h3>
+        <div id="invitesList"><p style="color:var(--muted); margin:0;">Keine offenen Einladungen.</p></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Aktive Zugänge</h3>
+        <div id="membersList"><p style="color:var(--muted); margin:0;">Lade Zugänge…</p></div>
+      </div>
+    </div>
+
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Einweichzeit &amp; Sicherheit</h3>
+        <div class="settings-grid">
+          <div class="field"><label for="setSoakHours">Standard-Einweichzeit (Stunden)</label><select id="setSoakHours"></select></div>
+          <div class="field">
+            <label for="setSoakMins">Zusätzliche Minuten</label>
+            <select id="setSoakMins"><option value="0">00 Min.</option><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="45">45 Min.</option></select>
           </div>
           <div class="field">
             <label for="setPulseMs">Schloss-Impulsdauer (Durchbrenn-Schutz)</label>
@@ -213,7 +310,6 @@
 
       <div class="card">
         <h3 style="margin-top:0; color:var(--navy);">Auto-Retry (Fressdeckel)</h3>
-        <p style="font-size:.86rem; color:var(--muted); margin-top:0;">Prüft per Magnetkontakt, ob der Deckel wirklich hochgesprungen ist, und löst sonst automatisch erneut aus.</p>
         <div class="settings-grid">
           <div class="field" style="display:flex; align-items:center;">
             <label class="check-inline"><input type="checkbox" id="setRetryEnabled" /> Automatisches Nachauslösen aktiv</label>
@@ -221,23 +317,17 @@
           <div></div>
           <div class="field">
             <label for="setRetryMax">Max. Versuche gesamt</label>
-            <select id="setRetryMax">
-              <option value="2">2 Versuche</option><option value="3">3 Versuche (Empfohlen)</option>
-              <option value="4">4 Versuche</option><option value="5">5 Versuche</option>
-            </select>
+            <select id="setRetryMax"><option value="2">2 Versuche</option><option value="3">3 Versuche</option><option value="4">4 Versuche</option><option value="5">5 Versuche</option></select>
           </div>
           <div class="field">
             <label for="setRetryInterval">Wartezeit zwischen Versuchen</label>
-            <select id="setRetryInterval">
-              <option value="1">1 Minute</option><option value="2">2 Minuten (Empfohlen)</option>
-              <option value="3">3 Minuten</option><option value="5">5 Minuten</option>
-            </select>
+            <select id="setRetryInterval"><option value="1">1 Minute</option><option value="2">2 Minuten</option><option value="3">3 Minuten</option><option value="5">5 Minuten</option></select>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0; color:var(--navy);">Stromversorgung & Akku-Sparmodus</h3>
+        <h3 style="margin-top:0; color:var(--navy);">Stromversorgung &amp; Akku-Sparmodus</h3>
         <div class="settings-grid">
           <div class="field">
             <label for="setPowerSource">Angeschlossene Stromquelle</label>
@@ -251,15 +341,12 @@
             <label for="setPowerMode">WLAN-Modus</label>
             <select id="setPowerMode">
               <option value="hybrid">Fütterungs-Hybrid (stromsparend)</option>
-              <option value="always_on">Immer online (Netzteil / Sofort-Reaktion)</option>
+              <option value="always_on">Immer online (Netzteil)</option>
             </select>
           </div>
           <div class="field">
             <label for="setSleepPoll">Aufwach-Intervall im Sparmodus</label>
-            <select id="setSleepPoll">
-              <option value="5">Alle 5 Minuten</option><option value="10">Alle 10 Minuten</option>
-              <option value="15">Alle 15 Minuten</option><option value="30">Alle 30 Minuten</option>
-            </select>
+            <select id="setSleepPoll"><option value="5">Alle 5 Minuten</option><option value="10">Alle 10 Minuten</option><option value="15">Alle 15 Minuten</option><option value="30">Alle 30 Minuten</option></select>
           </div>
         </div>
         <button class="btn btn-green" style="width:100%; margin-top:6px;" id="saveSettingsBtn">Einstellungen speichern</button>
@@ -269,7 +356,7 @@
     <div id="tab-logs" class="hidden">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3 style="margin:0; color:var(--navy);">Letzte Ereignisse & Fehler</h3>
+          <h3 style="margin:0; color:var(--navy);">Letzte Ereignisse &amp; Fehler</h3>
           <button class="btn btn-outline btn-sm" id="reloadLogsBtn">Neu laden</button>
         </div>
         <div id="logsList"><p style="color:var(--muted);">Noch keine Einträge vorhanden.</p></div>
@@ -285,7 +372,7 @@
     <p id="modalText"></p>
     <div class="modal-actions">
       <button class="btn btn-outline" id="modalCancel">Abbrechen</button>
-      <button class="btn btn-teal" id="modalConfirm">Jetzt auslösen</button>
+      <button class="btn btn-teal" id="modalConfirm">Bestätigen</button>
     </div>
   </div>
 </div>
@@ -295,23 +382,25 @@
 <script>
   const SUPABASE_URL = "https://hpixaehxvvrswialqgyb.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mEDl5c0HZVmXhUOFjoTmtA_5kqOrJay";
-
+  const INVITE_STORAGE_KEY = "cobdrop_pending_invite";
   const $ = (id) => document.getElementById(id);
 
   const hasSdk = typeof window.supabase !== "undefined";
-  const isKeyConfigured =
-    SUPABASE_PUBLISHABLE_KEY.trim() !== "" &&
-    !SUPABASE_PUBLISHABLE_KEY.includes("DEIN_KEY");
+  const sb = hasSdk ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim()) : null;
 
-  const sb = (hasSdk && isKeyConfigured)
-    ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim())
-    : null;
+  const urlInvite = new URLSearchParams(window.location.search).get("invite");
+  if (urlInvite) localStorage.setItem(INVITE_STORAGE_KEY, urlInvite.trim());
+  let pendingInviteCode = urlInvite ? urlInvite.trim() : localStorage.getItem(INVITE_STORAGE_KEY);
 
   let currentUser = null;
+  let currentMember = null;
+  let isOwner = false;
   let appSettings = null;
   let feedingsData = [];
   let statusData = null;
-  let pendingModalAction = null;
+  let invitesData = [];
+  let membersData = [];
+  let modalCallback = null;
   let pollTimer = null;
 
   for (let h = 0; h <= 12; h++) {
@@ -321,12 +410,12 @@
     $("setSoakHours").appendChild(opt);
   }
 
-  function escapeHtml(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (m) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[m]));
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   }
-
+  function showView(id) {
+    ["loginView", "inviteView", "noAccessView", "appView"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+  }
   function showToast(msg) {
     const t = $("toast");
     t.textContent = msg;
@@ -334,52 +423,144 @@
     clearTimeout(t._timer);
     t._timer = setTimeout(() => t.classList.add("hidden"), 3200);
   }
-
+  function clearInviteParam() {
+    pendingInviteCode = null;
+    localStorage.removeItem(INVITE_STORAGE_KEY);
+    if (window.location.search) history.replaceState({}, "", window.location.pathname);
+  }
+  function makeInviteUrl(code) {
+    return `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(code)}`;
+  }
+  function generateInviteCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const arr = new Uint8Array(24);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, (b) => chars[b % chars.length]).join("");
+  }
   function subtractMinutes(hhmm, mins) {
     const [h, m] = (hhmm || "07:00").split(":").map(Number);
     let total = (h * 60 + m - mins) % 1440;
     if (total < 0) total += 1440;
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   }
-
-  function formatDuration(mins) {
-    return `${Math.floor(mins / 60)} Std. ${String(mins % 60).padStart(2, "0")} Min.`;
-  }
-
+  function formatDuration(mins) { return `${Math.floor(mins / 60)} Std. ${String(mins % 60).padStart(2, "0")} Min.`; }
   function formatAgo(isoStr) {
     if (!isoStr) return "nie";
     const sec = Math.max(0, Math.round((Date.now() - new Date(isoStr).getTime()) / 1000));
     if (sec < 60) return `vor ${sec} Sek.`;
     const min = Math.round(sec / 60);
-    if (min < 60) return `vor ${min} Min.`;
-    return `vor ${Math.round(min / 60)} Std.`;
+    return min < 60 ? `vor ${min} Min.` : `vor ${Math.round(min / 60)} Std.`;
   }
-
-  async function checkSession() {
-    if (!hasSdk) {
-      $("loginError").textContent = "Supabase-Bibliothek konnte nicht geladen werden. Bitte Internet/Adblocker prüfen.";
-      $("loginError").classList.remove("hidden");
-      $("loginBtn").disabled = true;
-      return;
+  function openModal({ title, text, warn, confirmLabel = "Bestätigen", confirmClass = "btn-teal", onConfirm }) {
+    $("modalTitle").textContent = title;
+    $("modalText").textContent = text;
+    const w = $("modalWarn");
+    if (warn) { w.textContent = warn; w.classList.remove("hidden"); } else w.classList.add("hidden");
+    $("modalConfirm").textContent = confirmLabel;
+    $("modalConfirm").className = `btn ${confirmClass}`;
+    modalCallback = onConfirm;
+    $("confirmModal").classList.remove("hidden");
+  }
+  $("modalCancel").addEventListener("click", () => { modalCallback = null; $("confirmModal").classList.add("hidden"); });
+  $("modalConfirm").addEventListener("click", async () => {
+    if (!modalCallback) return;
+    $("modalConfirm").disabled = true;
+    try { await modalCallback(); } finally {
+      $("modalConfirm").disabled = false;
+      modalCallback = null;
+      $("confirmModal").classList.add("hidden");
     }
+  });
+
+  // START / AUTH
+  async function checkSession() {
     if (!sb) {
-      $("loginError").textContent = "Bitte zuerst deinen Publishable Key in der index.html eintragen.";
+      showView("loginView");
+      $("loginError").textContent = "Supabase-Bibliothek konnte nicht geladen werden.";
       $("loginError").classList.remove("hidden");
       $("loginBtn").disabled = true;
       return;
     }
     const { data: { session } } = await sb.auth.getSession();
     if (session?.user) {
-      enterApp(session.user);
+      await enterApp(session.user);
+    } else if (urlInvite) {
+      await showInviteView(urlInvite.trim());
     } else {
-      $("loginView").classList.remove("hidden");
-      $("appView").classList.add("hidden");
+      showView("loginView");
     }
   }
 
+  async function showInviteView(code) {
+    showView("inviteView");
+    $("inviteError").classList.add("hidden");
+    $("inviteForm").classList.add("hidden");
+    $("inviteStatusText").textContent = "Prüfe Einladungslink…";
+
+    const { data, error } = await sb.rpc("check_invite", { p_code: code });
+    if (error || !data?.valid) {
+      $("inviteStatusText").textContent = "Dieser Einladungslink ist leider ungültig, abgelaufen oder bereits aufgebraucht.";
+      clearInviteParam();
+      return;
+    }
+    $("inviteStatusText").textContent = `Einladung für: ${data.label}`;
+    $("invNameInput").value = data.label || "";
+    $("inviteForm").classList.remove("hidden");
+  }
+
+  $("inviteHasAccountBtn").addEventListener("click", () => {
+    showView("loginView");
+    if (pendingInviteCode) {
+      $("loginInviteHint").textContent = "Melde dich an, um die Einladung automatisch zu aktivieren.";
+      $("loginInviteHint").classList.remove("hidden");
+      $("backToInviteBtn").classList.remove("hidden");
+    }
+  });
+  $("backToInviteBtn").addEventListener("click", () => {
+    if (pendingInviteCode) showInviteView(pendingInviteCode);
+  });
+
+  $("inviteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = $("inviteError");
+    errEl.classList.add("hidden");
+    const name = $("invNameInput").value.trim();
+    const email = $("invEmailInput").value.trim();
+    const password = $("invPasswordInput").value;
+    if (!pendingInviteCode) return;
+
+    $("invSubmitBtn").disabled = true;
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { display_name: name, invite_code: pendingInviteCode } }
+    });
+    $("invSubmitBtn").disabled = false;
+
+    if (error) {
+      errEl.textContent = /already/i.test(error.message)
+        ? "Diese E-Mail existiert bereits – bitte unten über 'Anmelden' einloggen."
+        : `Registrierung fehlgeschlagen: ${error.message}`;
+      errEl.classList.remove("hidden");
+      return;
+    }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      errEl.textContent = "Diese E-Mail existiert bereits – bitte unten über 'Anmelden' einloggen.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    if (data.session?.user) {
+      await enterApp(data.session.user, name);
+    } else {
+      errEl.className = "ok-strip";
+      errEl.textContent = "Konto angelegt! Bitte bestätige kurz den Link in deiner E-Mail und melde dich dann an.";
+      errEl.classList.remove("hidden");
+      $("inviteForm").classList.add("hidden");
+    }
+  });
+
   $("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!sb) return;
     $("loginError").classList.add("hidden");
     $("loginBtn").disabled = true;
     const { data, error } = await sb.auth.signInWithPassword({
@@ -392,151 +573,305 @@
       $("loginError").classList.remove("hidden");
       return;
     }
-    enterApp(data.user);
+    await enterApp(data.user);
   });
 
-  $("logoutBtn").addEventListener("click", async () => {
+  async function doLogout() {
     clearInterval(pollTimer);
     if (sb) await sb.auth.signOut();
     currentUser = null;
-    $("appView").classList.add("hidden");
-    $("loginView").classList.remove("hidden");
-  });
+    currentMember = null;
+    isOwner = false;
+    showView("loginView");
+  }
+  $("logoutBtn").addEventListener("click", doLogout);
+  $("noAccessLogoutBtn").addEventListener("click", doLogout);
 
-  function enterApp(user) {
+  async function enterApp(user, preferredName = "") {
     currentUser = user;
-    $("userEmailLabel").textContent = user.email;
-    $("loginView").classList.add("hidden");
-    $("appView").classList.remove("hidden");
-    loadAll(false);
+    let { data: member } = await sb.from("members").select("*").eq("user_id", user.id).maybeSingle();
+
+    const inviteToUse = pendingInviteCode || user.user_metadata?.invite_code || null;
+    if (!member && inviteToUse) {
+      const { data: red } = await sb.rpc("redeem_invite", {
+        p_code: inviteToUse,
+        p_display_name: preferredName || user.user_metadata?.display_name || ""
+      });
+      if (red?.ok) {
+        clearInviteParam();
+        ({ data: member } = await sb.from("members").select("*").eq("user_id", user.id).maybeSingle());
+        showToast("Willkommen bei CobDrop!");
+      } else {
+        clearInviteParam();
+      }
+    } else if (member && urlInvite) {
+      clearInviteParam();
+    }
+
+    if (!member) {
+      showView("noAccessView");
+      return;
+    }
+
+    currentMember = member;
+    isOwner = member.role === "owner";
+    document.querySelectorAll(".owner-only").forEach((el) => el.classList.toggle("hidden", !isOwner));
+    const roleTxt = isOwner ? "Besitzer" : "Reitbeteiligung";
+    $("userEmailLabel").textContent = `${member.display_name || user.email} · ${roleTxt}`;
+    showView("appView");
+    switchTab("feedings");
+    await loadAll(false);
     clearInterval(pollTimer);
     pollTimer = setInterval(() => loadAll(true), 15000);
   }
 
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-  });
+  // TABS
+  document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
   $("jumpToSettingsBtn").addEventListener("click", () => switchTab("settings"));
-
   function switchTab(name) {
+    if (!isOwner && (name === "access" || name === "settings")) name = "feedings";
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["feedings", "settings", "logs"].forEach((t) => $(`tab-${t}`).classList.toggle("hidden", t !== name));
+    ["feedings", "access", "settings", "logs"].forEach((t) => $(`tab-${t}`).classList.toggle("hidden", t !== name));
     if (name === "settings" && appSettings) renderSettings();
+    if (name === "access" && isOwner) loadAccess();
   }
 
+  // DATEN LADEN
   async function loadAll(isBackground = false) {
-    if (!sb) return;
-    const [sRes, fRes, stRes, lRes] = await Promise.all([
-      sb.from("settings").select("*").eq("id", 1).single(),
+    if (!sb || !currentUser) return;
+    const [mRes, sRes, fRes, stRes, lRes] = await Promise.all([
+      sb.from("members").select("*").eq("user_id", currentUser.id).maybeSingle(),
+      sb.from("settings").select("*").eq("id", 1).maybeSingle(),
       sb.from("feedings").select("*").order("id"),
-      sb.from("device_status").select("*").eq("id", 1).single(),
+      sb.from("device_status").select("*").eq("id", 1).maybeSingle(),
       sb.from("logs").select("*").order("created_at", { ascending: false }).limit(25)
     ]);
 
-    const firstErr = sRes.error || fRes.error || stRes.error || lRes.error;
-    if (firstErr) {
-      console.error("Supabase-Ladefehler:", firstErr);
-      if (!isBackground) showToast("Daten konnten nicht geladen werden (SQL & Berechtigungen prüfen).");
+    if (!mRes.error && !mRes.data) {
+      clearInterval(pollTimer);
+      showView("noAccessView");
+      return;
     }
 
     if (sRes.data) {
-      const hadSettings = appSettings != null;
+      const had = appSettings != null;
       appSettings = sRes.data;
-      if (!isBackground || !hadSettings) renderSettings();
+      if (isOwner && (!isBackground || !had)) renderSettings();
     }
     if (fRes.data) {
       feedingsData = fRes.data;
-      const editingFeeding = $("feedingsList").contains(document.activeElement) && document.activeElement.tagName === "INPUT";
-      if (!isBackground || !editingFeeding) renderFeedings();
+      const editing = $("feedingsList").contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+      if (!isBackground || !editing) renderFeedings();
     }
-    if (stRes.data) {
-      statusData = stRes.data;
-      renderStatus();
-    }
+    if (stRes.data) { statusData = stRes.data; renderStatus(); }
     if (lRes.data) renderLogs(lRes.data);
     renderGlobalAlert();
+    if (isOwner && (!$("tab-access").classList.contains("hidden") || !isBackground)) loadAccess();
+  }
+
+  async function loadAccess() {
+    if (!isOwner) return;
+    const [invRes, memRes] = await Promise.all([
+      sb.from("invites").select("*").order("created_at", { ascending: false }),
+      sb.from("members").select("*").order("created_at")
+    ]);
+    if (invRes.data) { invitesData = invRes.data; renderInvites(); }
+    if (memRes.data) { membersData = memRes.data; renderMembers(); }
   }
 
   $("refreshBtn").addEventListener("click", () => { loadAll(false); showToast("Aktualisiert"); });
   $("reloadLogsBtn").addEventListener("click", () => { loadAll(false); showToast("Protokoll geladen"); });
 
+  // ZUGÄNGE / EINLADUNGEN (NUR OWNER)
+  function showInviteQr(code, label) {
+    const url = makeInviteUrl(code);
+    $("qrPanelTitle").textContent = `Einladung für: ${label}`;
+    $("qrLinkInput").value = url;
+    $("waInviteLink").href = `https://wa.me/?text=${encodeURIComponent(`Hier ist dein persönlicher Zugang zur CobDrop-Steuerung: ${url}`)}`;
+    const box = $("qrBox");
+    box.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+      new QRCode(box, { text: url, width: 190, height: 190, colorDark: "#0B2545", colorLight: "#ffffff" });
+    } else {
+      box.textContent = "QR-Bibliothek nicht geladen – bitte Link kopieren.";
+    }
+    $("qrPanel").classList.remove("hidden");
+  }
+
+  $("createInviteBtn").addEventListener("click", async () => {
+    const label = $("newInvLabel").value.trim() || "Reitbeteiligung";
+    const hours = Number($("newInvExpiry").value);
+    const maxUses = Number($("newInvUses").value);
+    const code = generateInviteCode();
+    const expiresAt = hours > 0 ? new Date(Date.now() + hours * 3600 * 1000).toISOString() : null;
+
+    $("createInviteBtn").disabled = true;
+    const { error } = await sb.from("invites").insert({
+      code, label, max_uses: maxUses, expires_at: expiresAt, created_by: currentUser.id
+    });
+    $("createInviteBtn").disabled = false;
+    if (error) { showToast("Einladung konnte nicht erstellt werden."); return; }
+
+    $("newInvLabel").value = "";
+    showInviteQr(code, label);
+    showToast("Einladungslink & QR-Code erstellt");
+    loadAccess();
+  });
+
+  $("copyInviteBtn").addEventListener("click", async () => {
+    const val = $("qrLinkInput").value;
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast("Einladungslink kopiert");
+    } catch {
+      $("qrLinkInput").select();
+      document.execCommand("copy");
+      showToast("Einladungslink kopiert");
+    }
+  });
+
+  function renderInvites() {
+    const list = $("invitesList");
+    if (!invitesData.length) {
+      list.innerHTML = `<p style="color:var(--muted); margin:0;">Keine offenen Einladungen.</p>`;
+      return;
+    }
+    list.innerHTML = invitesData.map((inv) => {
+      const expired = inv.expires_at && new Date(inv.expires_at).getTime() < Date.now();
+      const usedUp = inv.uses_count >= inv.max_uses;
+      const statusTxt = usedUp ? "Eingelöst" : expired ? "Abgelaufen" : !inv.active ? "Gesperrt" : "Aktiv";
+      const expTxt = inv.expires_at ? ` · bis ${new Date(inv.expires_at).toLocaleDateString("de-DE")}` : " · ohne Ablauf";
+      return `
+        <div class="list-row">
+          <div class="row-main">
+            <div class="row-title">${escapeHtml(inv.label)} <span class="badge ${statusTxt === "Aktiv" ? "badge-closed" : "badge-unknown"}">${statusTxt}</span></div>
+            <div class="row-sub">Genutzt: ${inv.uses_count} / ${inv.max_uses}${expTxt}</div>
+          </div>
+          <div class="row-actions">
+            ${statusTxt === "Aktiv" ? `<button class="btn btn-outline btn-sm" data-show-inv="${escapeHtml(inv.code)}">QR / Link</button>` : ""}
+            <button class="btn btn-danger btn-sm" data-del-inv="${escapeHtml(inv.code)}">Löschen</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  $("invitesList").addEventListener("click", async (e) => {
+    const showBtn = e.target.closest("[data-show-inv]");
+    if (showBtn) {
+      const inv = invitesData.find((x) => x.code === showBtn.dataset.showInv);
+      if (inv) { showInviteQr(inv.code, inv.label); $("qrPanel").scrollIntoView({ behavior: "smooth", block: "center" }); }
+      return;
+    }
+    const delBtn = e.target.closest("[data-del-inv]");
+    if (delBtn) {
+      const code = delBtn.dataset.delInv;
+      const { error } = await sb.from("invites").delete().eq("code", code);
+      if (error) { showToast("Löschen fehlgeschlagen."); return; }
+      if ($("qrLinkInput").value.includes(code)) $("qrPanel").classList.add("hidden");
+      showToast("Einladung gelöscht");
+      loadAccess();
+    }
+  });
+
+  function renderMembers() {
+    const list = $("membersList");
+    if (!membersData.length) { list.innerHTML = `<p style="color:var(--muted); margin:0;">Keine Zugänge gefunden.</p>`; return; }
+    list.innerHTML = membersData.map((m) => `
+      <div class="list-row">
+        <div class="row-main">
+          <div class="row-title">
+            ${escapeHtml(m.display_name || m.email)}
+            <span class="badge ${m.role === "owner" ? "badge-owner" : "badge-open"}">${m.role === "owner" ? "Besitzer" : "Reitbeteiligung"}</span>
+          </div>
+          <div class="row-sub">${escapeHtml(m.email)}</div>
+        </div>
+        <div class="row-actions">
+          ${m.role !== "owner" ? `<button class="btn btn-danger btn-sm" data-del-mem="${escapeHtml(m.user_id)}">Entfernen</button>` : ""}
+        </div>
+      </div>`).join("");
+  }
+
+  $("membersList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del-mem]");
+    if (!btn) return;
+    const m = membersData.find((x) => x.user_id === btn.dataset.delMem);
+    if (!m) return;
+    openModal({
+      title: `${m.display_name || m.email} entfernen?`,
+      text: "Der Zugang zu CobDrop wird sofort gesperrt.",
+      confirmLabel: "Sofort entfernen",
+      confirmClass: "btn-danger",
+      onConfirm: async () => {
+        const { error } = await sb.from("members").delete().eq("user_id", m.user_id);
+        if (error) { showToast("Konnte Zugang nicht entfernen."); return; }
+        showToast("Zugang entfernt");
+        loadAccess();
+      }
+    });
+  });
+
+  // STATUS, FÜTTERUNGEN, OPTIONEN, PROTOKOLL
   function renderStatus() {
     const st = statusData || {};
     const pollAllowanceSec = (appSettings?.power_mode === "hybrid" ? (appSettings.sleep_poll_min + 3) : 2) * 60;
-
     if (!st.last_seen) {
       $("onlineVal").innerHTML = `<span class="dot dot-gray"></span> Warte auf ESP32`;
       $("onlineSub").textContent = "Gerät war noch nicht verbunden";
     } else {
       const ageSec = Math.round((Date.now() - new Date(st.last_seen).getTime()) / 1000);
-      if (ageSec <= 90) $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Online`;
-      else if (ageSec <= pollAllowanceSec) $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Sparmodus OK`;
-      else $("onlineVal").innerHTML = `<span class="dot dot-red"></span> Offline`;
-      const rssiTxt = st.wifi_rssi != null ? ` · WLAN ${st.wifi_rssi} dBm` : "";
-      $("onlineSub").textContent = `Letzte Meldung ${formatAgo(st.last_seen)}${rssiTxt}`;
+      $("onlineVal").innerHTML = ageSec <= 90 ? `<span class="dot dot-green"></span> Online`
+        : ageSec <= pollAllowanceSec ? `<span class="dot dot-green"></span> Sparmodus OK`
+        : `<span class="dot dot-red"></span> Offline`;
+      $("onlineSub").textContent = `Letzte Meldung ${formatAgo(st.last_seen)}${st.wifi_rssi != null ? ` · WLAN ${st.wifi_rssi} dBm` : ""}`;
     }
 
     if (!st.rtc_unix && !st.rtc_time_str) {
       $("clockVal").textContent = "--:--";
       $("clockSub").textContent = "Noch keine ESP-Uhrzeit";
     } else {
-      const displayClock = st.rtc_time_str || new Date(st.rtc_unix * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      const clock = st.rtc_time_str || new Date(st.rtc_unix * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
       if (st.rtc_unix && st.last_seen) {
-        const driftSec = Math.abs(Math.round(new Date(st.last_seen).getTime() / 1000) - Number(st.rtc_unix));
-        if (driftSec <= 60) {
-          $("clockVal").innerHTML = `<span class="dot dot-green"></span> ${escapeHtml(displayClock)}`;
-          $("clockSub").textContent = "Synchron mit Echtzeit";
-        } else {
-          $("clockVal").innerHTML = `<span class="dot dot-amber"></span> ${escapeHtml(displayClock)}`;
-          $("clockSub").textContent = `Abweichung: ca. ${Math.round(driftSec / 60)} Min.!`;
-        }
+        const drift = Math.abs(Math.round(new Date(st.last_seen).getTime() / 1000) - Number(st.rtc_unix));
+        $("clockVal").innerHTML = `<span class="dot ${drift <= 60 ? "dot-green" : "dot-amber"}"></span> ${escapeHtml(clock)}`;
+        $("clockSub").textContent = drift <= 60 ? "Synchron mit Echtzeit" : `Abweichung: ca. ${Math.round(drift / 60)} Min.!`;
       } else {
-        $("clockVal").textContent = displayClock;
+        $("clockVal").textContent = clock;
         $("clockSub").textContent = "Gemeldete RTC-Zeit";
       }
     }
 
-    const bCard = $("batteryCard");
-    if (st.battery_voltage == null) {
-      bCard.classList.add("hidden");
+    if (st.battery_voltage == null) { $("batteryCard").classList.add("hidden"); return; }
+    $("batteryCard").classList.remove("hidden");
+    const v = Number(st.battery_voltage);
+    const src = appSettings?.power_source || "battery_lead";
+    const dip = st.min_load_voltage != null ? ` · Last: ${Number(st.min_load_voltage).toFixed(1)} V` : "";
+    if (src === "mains") {
+      $("batteryLabel").textContent = "Netzteil (230 V)";
+      $("batteryVal").innerHTML = `<span class="dot dot-green"></span> ${v.toFixed(2)} V`;
+      $("batteryBarWrap").classList.add("hidden");
+      $("batterySub").textContent = `Netzbetrieb${dip}`;
     } else {
-      bCard.classList.remove("hidden");
-      const v = Number(st.battery_voltage);
-      const src = appSettings?.power_source || "battery_lead";
-      const dipTxt = st.min_load_voltage != null ? ` · Unter Last: ${Number(st.min_load_voltage).toFixed(1)} V` : "";
-      if (src === "mains") {
-        $("batteryLabel").textContent = "Netzteil (230 V)";
-        $("batteryVal").innerHTML = `<span class="dot dot-green"></span> ${v.toFixed(2)} V`;
-        $("batteryBarWrap").classList.add("hidden");
-        $("batterySub").textContent = `Netzbetrieb${dipTxt}`;
-      } else {
-        $("batteryLabel").textContent = src === "battery_lifepo4" ? "LiFePO4-Akku" : "12V-Autobatterie";
-        $("batteryBarWrap").classList.remove("hidden");
-        const minV = src === "battery_lifepo4" ? 12.0 : 11.7;
-        const maxV = src === "battery_lifepo4" ? 13.4 : 12.7;
-        const pct = Math.max(0, Math.min(100, Math.round(((v - minV) / (maxV - minV)) * 100)));
-        const warnV = src === "battery_lifepo4" ? 12.8 : 12.1;
-        const critV = src === "battery_lifepo4" ? 12.4 : 11.8;
-        let dotClass = "dot-green", color = "var(--green)", hint = `ca. ${pct} % geladen`;
-        if (v <= critV) { dotClass = "dot-red"; color = "var(--red)"; hint = "Batterie dringend laden!"; }
-        else if (v <= warnV) { dotClass = "dot-amber"; color = "var(--amber)"; hint = "Batterie bald laden"; }
-        $("batteryVal").innerHTML = `<span class="dot ${dotClass}"></span> ${v.toFixed(2)} V`;
-        $("batteryFill").style.width = `${pct}%`;
-        $("batteryFill").style.background = color;
-        $("batterySub").textContent = `${hint}${dipTxt}`;
-      }
+      $("batteryLabel").textContent = src === "battery_lifepo4" ? "LiFePO4-Akku" : "12V-Autobatterie";
+      $("batteryBarWrap").classList.remove("hidden");
+      const [minV, maxV, warnV, critV] = src === "battery_lifepo4" ? [12.0, 13.4, 12.8, 12.4] : [11.7, 12.7, 12.1, 11.8];
+      const pct = Math.max(0, Math.min(100, Math.round(((v - minV) / (maxV - minV)) * 100)));
+      const [dot, col, hint] = v <= critV ? ["dot-red", "var(--red)", "Batterie dringend laden!"]
+        : v <= warnV ? ["dot-amber", "var(--amber)", "Batterie bald laden"]
+        : ["dot-green", "var(--green)", `ca. ${pct} % geladen`];
+      $("batteryVal").innerHTML = `<span class="dot ${dot}"></span> ${v.toFixed(2)} V`;
+      $("batteryFill").style.width = `${pct}%`;
+      $("batteryFill").style.background = col;
+      $("batterySub").textContent = `${hint}${dip}`;
     }
   }
 
   function renderGlobalAlert() {
     const errors = feedingsData.filter((f) => f.last_error);
     const el = $("globalAlert");
-    if (errors.length > 0) {
+    if (errors.length) {
+      el.textContent = `⚠️ ${errors.length} Störung(en): ${errors[0].name} – ${errors[0].last_error}`;
       el.classList.remove("hidden");
-      el.innerHTML = `<span>⚠️ ${errors.length} Störung(en): ${escapeHtml(errors[0].name)} – ${escapeHtml(errors[0].last_error)}</span>`;
-    } else {
-      el.classList.add("hidden");
-    }
+    } else el.classList.add("hidden");
   }
 
   function renderFeedings() {
@@ -545,51 +880,39 @@
     $("soakBannerVal").textContent = formatDuration(soakMin);
     const wrap = $("feedingsList");
     wrap.innerHTML = "";
+    const ro = isOwner ? "" : "disabled";
 
     feedingsData.forEach((f) => {
-      const calcCobTime = f.custom_soak ? f.cob_time : subtractMinutes(f.lid_time, soakMin);
-      const lidBadge = f.lid_state === "closed"
-        ? `<span class="badge badge-closed">🔒 Deckel ZU</span>`
-        : f.lid_state === "open"
-        ? `<span class="badge badge-open">🔓 Deckel OFFEN</span>`
+      const calcCob = f.custom_soak ? f.cob_time : subtractMinutes(f.lid_time, soakMin);
+      const lidBadge = f.lid_state === "closed" ? `<span class="badge badge-closed">🔒 Deckel ZU</span>`
+        : f.lid_state === "open" ? `<span class="badge badge-open">🔓 Deckel OFFEN</span>`
         : `<span class="badge badge-unknown">• Sensor n. v.</span>`;
-
       const card = document.createElement("div");
       card.className = `card ${!f.enabled ? "disabled-card" : ""} ${f.last_error ? "has-error" : ""}`;
       card.innerHTML = `
         <div class="card-top">
-          <div class="card-title-group">
-            <span class="card-title">${escapeHtml(f.name)}</span>
-            ${lidBadge}
-          </div>
-          <label class="switch" title="Fütterung aktivieren">
-            <input type="checkbox" ${f.enabled ? "checked" : ""} data-field="enabled" data-id="${f.id}" />
-            <span class="slider"></span>
-          </label>
+          <div class="card-title-group"><span class="card-title">${escapeHtml(f.name)}</span>${lidBadge}</div>
+          <label class="switch"><input type="checkbox" ${f.enabled ? "checked" : ""} ${ro} data-field="enabled" data-id="${f.id}" /><span class="slider"></span></label>
         </div>
-        ${f.last_error ? `
-          <div class="error-strip">
-            <span>⚠️ ${escapeHtml(f.last_error)}</span>
-            <button class="btn btn-outline btn-sm" data-clear-error="${f.id}">OK</button>
-          </div>
-        ` : ""}
+        ${f.last_error ? `<div class="error-strip"><span>⚠️ ${escapeHtml(f.last_error)}</span>${isOwner ? `<button class="btn btn-outline btn-sm" data-clear-error="${f.id}">OK</button>` : ""}</div>` : ""}
         <div class="times-grid">
           <div class="time-box">
             <div class="time-box-head"><span>1. Cobs ins Wasser</span><span>Ch ${f.cob_channel}</span></div>
-            <input type="time" class="time-input" value="${escapeHtml(calcCobTime)}" ${!f.custom_soak ? "disabled" : ""} data-field="cob_time" data-id="${f.id}" />
+            <input type="time" class="time-input" value="${escapeHtml(calcCob)}" ${(!isOwner || !f.custom_soak) ? "disabled" : ""} data-field="cob_time" data-id="${f.id}" />
             <div class="time-hint">${f.custom_soak ? "Eigene Abwurfzeit" : `Auto (−${formatDuration(soakMin)})`}</div>
           </div>
           <div class="time-box">
             <div class="time-box-head"><span>2. Fressdeckel auf</span><span>Ch ${f.lid_channel}</span></div>
-            <input type="time" class="time-input" value="${escapeHtml(f.lid_time)}" data-field="lid_time" data-id="${f.id}" />
+            <input type="time" class="time-input" value="${escapeHtml(f.lid_time)}" ${ro} data-field="lid_time" data-id="${f.id}" />
             <div class="time-hint">${f.lid_state === "closed" ? `Bereit · ${retryTxt}` : retryTxt}</div>
           </div>
         </div>
-        <div class="sub-controls">
-          <label class="check-inline"><input type="checkbox" ${f.custom_soak ? "checked" : ""} data-field="custom_soak" data-id="${f.id}" /> Eigene Einweichzeit</label>
-          <label class="check-inline"><input type="checkbox" ${f.cob_enabled ? "checked" : ""} data-field="cob_enabled" data-id="${f.id}" /> Cobs aktiv</label>
-          <label class="check-inline"><input type="checkbox" ${f.lid_enabled ? "checked" : ""} data-field="lid_enabled" data-id="${f.id}" /> Deckel aktiv</label>
-        </div>
+        ${isOwner ? `
+          <div class="sub-controls">
+            <label class="check-inline"><input type="checkbox" ${f.custom_soak ? "checked" : ""} data-field="custom_soak" data-id="${f.id}" /> Eigene Einweichzeit</label>
+            <label class="check-inline"><input type="checkbox" ${f.cob_enabled ? "checked" : ""} data-field="cob_enabled" data-id="${f.id}" /> Cobs aktiv</label>
+            <label class="check-inline"><input type="checkbox" ${f.lid_enabled ? "checked" : ""} data-field="lid_enabled" data-id="${f.id}" /> Deckel aktiv</label>
+          </div>` : ""}
         <div class="action-row">
           <button class="btn btn-teal" data-trigger="cob" data-id="${f.id}">💧 Cobs abwerfen</button>
           <button class="btn btn-green" data-trigger="lid" data-id="${f.id}">⬆️ Deckel öffnen</button>
@@ -599,13 +922,11 @@
   }
 
   $("feedingsList").addEventListener("change", async (e) => {
-    const id = Number(e.target.dataset.id);
-    const field = e.target.dataset.field;
-    if (!id || !field) return;
-    if ((field === "lid_time" || field === "cob_time") && !e.target.value) return;
+    if (!isOwner) return;
+    const id = Number(e.target.dataset.id), field = e.target.dataset.field;
+    if (!id || !field || ((field === "lid_time" || field === "cob_time") && !e.target.value)) return;
     const f = feedingsData.find((x) => x.id === id);
     if (!f) return;
-
     const soakMin = appSettings?.default_soak_minutes ?? 180;
     const patch = { updated_at: new Date().toISOString() };
     if (e.target.type === "checkbox") {
@@ -615,77 +936,47 @@
       patch[field] = e.target.value;
       if (field === "lid_time" && !f.custom_soak) patch.cob_time = subtractMinutes(e.target.value, soakMin);
     }
-
     const { error } = await sb.from("feedings").update(patch).eq("id", id);
-    if (error) { showToast("Fehler beim Speichern!"); return; }
-    showToast(`${f.name} gespeichert`);
+    showToast(error ? "Fehler beim Speichern!" : `${f.name} gespeichert`);
     loadAll(false);
   });
 
   $("feedingsList").addEventListener("click", async (e) => {
     const clearBtn = e.target.closest("[data-clear-error]");
-    if (clearBtn) {
-      const { error } = await sb.from("feedings").update({ last_error: null }).eq("id", Number(clearBtn.dataset.clearError));
-      if (error) { showToast("Konnte Störung nicht quittieren."); return; }
+    if (clearBtn && isOwner) {
+      await sb.from("feedings").update({ last_error: null }).eq("id", Number(clearBtn.dataset.clearError));
       showToast("Störung quittiert");
       loadAll(false);
       return;
     }
-
     const trigBtn = e.target.closest("[data-trigger]");
     if (!trigBtn) return;
     const action = trigBtn.dataset.trigger;
     const f = feedingsData.find((x) => x.id === Number(trigBtn.dataset.id));
     if (!f) return;
-
     const isCob = action === "cob";
-    $("modalTitle").textContent = isCob ? `${f.name}: Cobs jetzt abwerfen?` : `${f.name}: Deckel jetzt öffnen?`;
-    $("modalText").textContent = isCob
-      ? `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an das Heucobs-Fach (Kanal ${f.cob_channel}).`
-      : `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an den Fressdeckel (Kanal ${f.lid_channel}).`;
-
-    const warnEl = $("modalWarn");
-    if (isCob && f.lid_state === "open") {
-      warnEl.textContent = "Achtung: Der Fressdeckel meldet aktuell OFFEN! Trockene Heucobs könnten ins offene Fach fallen.";
-      warnEl.classList.remove("hidden");
-    } else {
-      warnEl.classList.add("hidden");
-    }
-
-    pendingModalAction = { feeding: f, action };
-    $("confirmModal").classList.remove("hidden");
-  });
-
-  $("modalCancel").addEventListener("click", () => {
-    pendingModalAction = null;
-    $("confirmModal").classList.add("hidden");
-  });
-
-  $("modalConfirm").addEventListener("click", async () => {
-    if (!pendingModalAction) return;
-    const { feeding, action } = pendingModalAction;
-    const channel = action === "cob" ? feeding.cob_channel : feeding.lid_channel;
-
-    $("modalConfirm").disabled = true;
-    const { error } = await sb.from("commands").insert({
-      feeding_id: feeding.id, action, channel, created_by: currentUser?.email || "Web-App"
+    const channel = isCob ? f.cob_channel : f.lid_channel;
+    const who = currentMember?.display_name ? `${currentMember.display_name} (${currentUser.email})` : currentUser.email;
+    openModal({
+      title: isCob ? `${f.name}: Cobs jetzt abwerfen?` : `${f.name}: Deckel jetzt öffnen?`,
+      text: `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an Kanal ${channel}.`,
+      warn: isCob && f.lid_state === "open" ? "Achtung: Der Fressdeckel meldet aktuell OFFEN! Trockene Heucobs könnten ins offene Fach fallen." : null,
+      confirmLabel: "Jetzt auslösen",
+      confirmClass: isCob ? "btn-teal" : "btn-green",
+      onConfirm: async () => {
+        const { error } = await sb.from("commands").insert({ feeding_id: f.id, action, channel, created_by: who });
+        if (error) { showToast("Befehl konnte nicht gesendet werden."); return; }
+        showToast(appSettings?.power_mode === "hybrid" ? "Befehl gesendet (Ausführung sofort oder beim Aufwachen)" : "Befehl gesendet – ESP32 löst aus…");
+        setTimeout(() => loadAll(true), 3000);
+      }
     });
-    $("modalConfirm").disabled = false;
-    $("confirmModal").classList.add("hidden");
-    pendingModalAction = null;
-
-    if (error) { showToast("Befehl konnte nicht gesendet werden."); return; }
-    showToast(appSettings?.power_mode === "hybrid"
-      ? "Befehl gesendet (ESP32 führt ihn sofort oder beim nächsten Aufwachen aus)"
-      : "Befehl gesendet – ESP32 löst aus…");
-    setTimeout(() => loadAll(true), 3000);
   });
 
   function renderSettings() {
     if (!appSettings) return;
-    const mins = appSettings.default_soak_minutes;
-    $("setSoakHours").value = Math.floor(mins / 60);
-    $("setSoakMins").value = mins % 60;
+    const m = appSettings.default_soak_minutes;
+    $("setSoakHours").value = Math.floor(m / 60);
+    $("setSoakMins").value = m % 60;
     $("setPulseMs").value = appSettings.pulse_ms;
     $("setBlockCobIfOpen").checked = appSettings.block_cob_if_lid_open;
     $("setRetryEnabled").checked = appSettings.retry_enabled;
@@ -697,51 +988,31 @@
   }
 
   $("saveSettingsBtn").addEventListener("click", async () => {
+    if (!isOwner) return;
     const newSoak = Number($("setSoakHours").value) * 60 + Number($("setSoakMins").value);
     if (newSoak < 15) { showToast("Einweichzeit mindestens 15 Minuten."); return; }
-    const patch = {
-      default_soak_minutes: newSoak,
-      pulse_ms: Number($("setPulseMs").value),
-      block_cob_if_lid_open: $("setBlockCobIfOpen").checked,
-      retry_enabled: $("setRetryEnabled").checked,
-      retry_max_attempts: Number($("setRetryMax").value),
-      retry_interval_min: Number($("setRetryInterval").value),
-      power_source: $("setPowerSource").value,
-      power_mode: $("setPowerMode").value,
-      sleep_poll_min: Number($("setSleepPoll").value),
-      updated_at: new Date().toISOString()
-    };
-    const { error } = await sb.from("settings").update(patch).eq("id", 1);
+    const { error } = await sb.from("settings").update({
+      default_soak_minutes: newSoak, pulse_ms: Number($("setPulseMs").value),
+      block_cob_if_lid_open: $("setBlockCobIfOpen").checked, retry_enabled: $("setRetryEnabled").checked,
+      retry_max_attempts: Number($("setRetryMax").value), retry_interval_min: Number($("setRetryInterval").value),
+      power_source: $("setPowerSource").value, power_mode: $("setPowerMode").value,
+      sleep_poll_min: Number($("setSleepPoll").value), updated_at: new Date().toISOString()
+    }).eq("id", 1);
     if (error) { showToast("Fehler beim Speichern!"); return; }
-
-    const results = await Promise.all(
-      feedingsData.filter((f) => !f.custom_soak).map((f) =>
-        sb.from("feedings").update({
-          cob_time: subtractMinutes(f.lid_time, newSoak),
-          updated_at: new Date().toISOString()
-        }).eq("id", f.id)
-      )
-    );
-    showToast(results.some((r) => r.error)
-      ? "Einstellungen gespeichert, aber nicht alle Zeiten aktualisiert."
-      : "Einstellungen & Einweichzeiten aktualisiert");
+    await Promise.all(feedingsData.filter((f) => !f.custom_soak).map((f) =>
+      sb.from("feedings").update({ cob_time: subtractMinutes(f.lid_time, newSoak), updated_at: new Date().toISOString() }).eq("id", f.id)
+    ));
+    showToast("Optionen & Einweichzeiten aktualisiert");
     loadAll(false);
   });
 
   function renderLogs(rows) {
     const list = $("logsList");
-    if (!rows.length) {
-      list.innerHTML = `<p style="color:var(--muted);">Noch keine Einträge vorhanden.</p>`;
-      return;
-    }
+    if (!rows.length) { list.innerHTML = `<p style="color:var(--muted);">Noch keine Einträge vorhanden.</p>`; return; }
     list.innerHTML = rows.map((r) => {
       const t = new Date(r.created_at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
       const amp = r.measured_amp != null ? ` (${Number(r.measured_amp).toFixed(1)} A)` : "";
-      return `
-        <div class="log-item">
-          <span class="log-tag lvl-${escapeHtml(r.level)}">${escapeHtml(r.level)}</span>
-          <div><div>${escapeHtml(r.message)}${escapeHtml(amp)}</div><div class="log-time">${t}</div></div>
-        </div>`;
+      return `<div class="log-item"><span class="log-tag lvl-${escapeHtml(r.level)}">${escapeHtml(r.level)}</span><div><div>${escapeHtml(r.message)}${escapeHtml(amp)}</div><div class="log-time">${t}</div></div></div>`;
     }).join("");
   }
 
