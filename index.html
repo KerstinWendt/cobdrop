@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CobDrop – Heucobs-Steuerung</title>
+  <meta name="theme-color" content="#0B2545" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0B2545;
+      --navy-soft: #16375f;
+      --teal: #0E86A8;
+      --teal-light: #e7f5f9;
+      --green: #5BB32E;
+      --green-light: #eef8e8;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --red: #dc2626;
+      --red-light: #fee2e2;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --border: #dde5ee;
+      --text: #10243a;
+      --muted: #60748a;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(160deg, #eaf4f8 0%, #f3f6fa 60%, #edf7e8 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(11, 37, 69, 0.10);
+      text-align: center;
+    }
+    .login-logo {
+      width: 155px;
+      max-width: 60%;
+      height: auto;
+      margin: 0 auto 8px;
+      display: block;
+    }
+    .login-sub { color: var(--muted); font-size: 0.92rem; margin: 0 0 22px; }
+    .field { text-align: left; margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--navy); }
+    .field input, .field select {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--teal); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 15px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--navy); color: #fff; width: 100%; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); }
+    .btn-danger-soft { background: var(--red-light); color: var(--red); }
+    .btn-sm { padding: 7px 11px; font-size: 0.84rem; border-radius: 9px; }
+
+    /* Header */
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 12px rgba(11, 37, 69, 0.16);
+    }
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #fff;
+      padding: 2px;
+      object-fit: contain;
+    }
+    .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-user { font-size: 0.74rem; color: #b7ccdf; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.13);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    main { max-width: 780px; margin: 0 auto; padding: 14px; }
+
+    /* Status Strip */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-val { font-size: 1.05rem; font-weight: 800; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: var(--red); }
+    .dot-gray { background: #94a3b8; }
+
+    .batt-bar {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .batt-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+    /* Alert Banner */
+    .banner {
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .banner-error { background: var(--red-light); color: #991b1b; border: 1px solid #fecaca; }
+    .banner-warn { background: var(--amber-light); color: #92400e; border: 1px solid #fde68a; }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e5edf5;
+      padding: 5px;
+      border-radius: 13px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #fff; color: var(--navy); box-shadow: 0 2px 6px rgba(11,37,69,0.08); }
+
+    /* Quick Soak Bar */
+    .soak-strip {
+      background: var(--teal-light);
+      border: 1px solid #bfe3ee;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    /* Feeding Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(11, 37, 69, 0.04);
+    }
+    .card.disabled-card { opacity: 0.68; }
+    .card.has-error { border-color: #f87171; box-shadow: 0 0 0 2px rgba(220,38,38,0.08); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 1.06rem; font-weight: 800; color: var(--navy); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-closed { background: var(--green-light); color: #2f6f12; }
+    .badge-open { background: var(--teal-light); color: #0a5f78; }
+    .badge-unknown { background: #eef2f6; color: var(--muted); }
+
+    /* Toggle Switch */
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd5e1; border-radius: 99px; transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px;
+      left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .times-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .time-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .time-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .time-input {
+      width: 100%;
+      padding: 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #fff;
+    }
+    .time-input:disabled { background: #eef3f8; color: #475569; }
+    .time-hint { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
+
+    .sub-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .check-inline { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text); }
+
+    .error-strip {
+      background: var(--red-light);
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Settings */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Logs */
+    .log-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf2f7;
+      font-size: 0.88rem;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 7px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .lvl-ok { background: var(--green-light); color: #2f6f12; }
+    .lvl-info { background: var(--teal-light); color: #0a5f78; }
+    .lvl-warn { background: var(--amber-light); color: #92400e; }
+    .lvl-error { background: var(--red-light); color: #991b1b; }
+    .log-time { font-size: 0.76rem; color: var(--muted); }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 37, 69, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      max-width: 380px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.22);
+    }
+    .modal h3 { margin: 0 0 8px; color: var(--navy); }
+    .modal p { margin: 0 0 16px; color: var(--muted); font-size: 0.93rem; }
+    .modal-warn {
+      background: var(--red-light);
+      color: #991b1b;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 99px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      z-index: 60;
+      max-width: 92vw;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="loginView" class="login-wrap">
+  <div class="login-card">
+    <img src="logo.png" alt="CobDrop Logo" class="login-logo" onerror="this.style.display='none'" />
+    <p class="login-sub">Passwortgeschützte Heucobs-Steuerung</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="emailInput">E-Mail</label>
+        <input id="emailInput" type="email" autocomplete="username" required placeholder="name@beispiel.de" />
+      </div>
+      <div class="field">
+        <label for="passwordInput">Passwort</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" required placeholder="••••••••" />
+      </div>
+      <div id="loginError" class="error-strip hidden" style="justify-content:center;"></div>
+      <button type="submit" id="loginBtn" class="btn btn-primary">Anmelden</button>
+    </form>
+  </div>
+</section>
+
+<!-- HAUPT-APP -->
+<section id="appView" class="hidden">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="icon.png" alt="CobDrop" onerror="this.style.display='none'" />
+        <div>
+          <div class="brand-title">CobDrop</div>
+          <div id="userEmailLabel" class="brand-user"></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" title="Aktualisieren">↻</button>
+        <button class="icon-btn" id="logoutBtn">Abmelden</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Fehlerbanner -->
+    <div id="globalAlert" class="banner banner-error hidden"></div>
+
+    <!-- Status-Übersicht -->
+    <div class="status-grid">
+      <div class="stat-card">
+        <div class="stat-label">Steuerung (ESP32)</div>
+        <div class="stat-val" id="onlineVal"><span class="dot dot-gray"></span> Warte…</div>
+        <div class="stat-sub" id="onlineSub">Noch keine Meldung</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">ESP-Uhrzeit (DS3231)</div>
+        <div class="stat-val" id="clockVal">--:--</div>
+        <div class="stat-sub" id="clockSub">Synchronität unbekannt</div>
+      </div>
+
+      <div class="stat-card hidden" id="batteryCard">
+        <div class="stat-label" id="batteryLabel">Stromversorgung</div>
+        <div class="stat-val" id="batteryVal">-- V</div>
+        <div class="batt-bar" id="batteryBarWrap"><div class="batt-fill" id="batteryFill" style="width:0%"></div></div>
+        <div class="stat-sub" id="batterySub"></div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="feedings">Fütterungen</button>
+      <button class="tab-btn" data-tab="settings">Einstellungen</button>
+      <button class="tab-btn" data-tab="logs">Protokoll</button>
+    </div>
+
+    <!-- TAB 1: FÜTTERUNGEN -->
+    <div id="tab-feedings">
+      <div class="soak-strip">
+        <div>
+          <strong>Standard-Einweichzeit:</strong> <span id="soakBannerVal">3 Std. 00 Min.</span>
+        </div>
+        <button class="btn btn-outline btn-sm" id="jumpToSettingsBtn">Ändern</button>
+      </div>
+      <div id="feedingsList"></div>
+    </div>
+
+    <!-- TAB 2: EINSTELLUNGEN -->
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Einweichzeit & Sicherheit</h3>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="setSoakHours">Standard-Einweichzeit (Stunden)</label>
+            <select id="setSoakHours"></select>
+          </div>
+          <div class="field">
+            <label for="setSoakMins">Zusätzliche Minuten</label>
+            <select id="setSoakMins">
+              <option value="0">00 Min.</option>
+              <option value="15">15 Min.</option>
+              <option value="30">30 Min.</option>
+              <option value="45">45 Min.</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setPulseMs">Schloss-Impulsdauer (Durchbrenn-Schutz)</label>
+            <select id="setPulseMs">
+              <option value="600">0,6 Sekunden</option>
+              <option value="800">0,8 Sekunden</option>
+              <option value="1000">1,0 Sekunde (Standard)</option>
+              <option value="1200">1,2 Sekunden</option>
+              <option value="1500">1,5 Sekunden (Max.)</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:center; padding-top:20px;">
+            <label class="check-inline">
+              <input type="checkbox" id="setBlockCobIfOpen" />
+              Cobs-Abwurf sperren, wenn Deckel schon offen
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Auto-Retry (Fressdeckel)</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+          Prüft per Magnetkontakt, ob der Deckel wirklich hochgesprungen ist, und löst sonst automatisch erneut aus.
+        </p>
+        <div class="settings-grid">
+          <div class="field" style="display:flex; align-items:center;">
+            <label class="check-inline">
+              <input type="checkbox" id="setRetryEnabled" />
+              Automatisches Nachauslösen aktiv
+            </label>
+          </div>
+          <div></div>
+          <div class="field">
+            <label for="setRetryMax">Max. Versuche gesamt</label>
+            <select id="setRetryMax">
+              <option value="2">2 Versuche</option>
+              <option value="3">3 Versuche (Empfohlen)</option>
+              <option value="4">4 Versuche</option>
+              <option value="5">5 Versuche</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setRetryInterval">Wartezeit zwischen Versuchen</label>
+            <select id="setRetryInterval">
+              <option value="1">1 Minute</option>
+              <option value="2">2 Minuten (Empfohlen)</option>
+              <option value="3">3 Minuten</option>
+              <option value="5">5 Minuten</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Stromversorgung & Akku-Sparmodus</h3>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="setPowerSource">Angeschlossene Stromquelle</label>
+            <select id="setPowerSource">
+              <option value="battery_lead">12V Autobatterie (Blei / AGM)</option>
+              <option value="battery_lifepo4">12V LiFePO4-Akku</option>
+              <option value="mains">230V Netzteil (kein Akku-Alarm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setPowerMode">WLAN-Modus</label>
+            <select id="setPowerMode">
+              <option value="hybrid">Fütterungs-Hybrid (stromsparend)</option>
+              <option value="always_on">Immer online (Netzteil / Sofort-Reaktion)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setSleepPoll">Aufwach-Intervall im Sparmodus</label>
+            <select id="setSleepPoll">
+              <option value="5">Alle 5 Minuten</option>
+              <option value="10">Alle 10 Minuten</option>
+              <option value="15">Alle 15 Minuten</option>
+              <option value="30">Alle 30 Minuten</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-green" style="width:100%; margin-top:6px;" id="saveSettingsBtn">
+          Einstellungen speichern
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 3: PROTOKOLL -->
+    <div id="tab-logs" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; color:var(--navy);">Letzte Ereignisse & Fehler</h3>
+          <button class="btn btn-outline btn-sm" id="reloadLogsBtn">Neu laden</button>
+        </div>
+        <div id="logsList"><p style="color:var(--muted);">Noch keine Einträge vorhanden.</p></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- BESTÄTIGUNGS-MODAL -->
+<div id="confirmModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 id="modalTitle">Aktion bestätigen</h3>
+    <div id="modalWarn" class="modal-warn hidden"></div>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="modalCancel">Abbrechen</button>
+      <button class="btn btn-teal" id="modalConfirm">Jetzt auslösen</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  // ==========================================================
+  // HIER EINTRAGEN: Deine beiden Werte aus Supabase
+  // (Project Settings -> Data API / API Keys)
+  // ==========================================================
+  const SUPABASE_URL = "https://DEIN-PROJEKT.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DEIN_KEY";
+  // ==========================================================
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  let currentUser = null;
+  let appSettings = null;
+  let feedingsData = [];
+  let statusData = null;
+  let pendingModalAction = null;
+  let pollTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  // Stunden-Dropdown (0..12 Std.) füllen
+  for (let h = 0; h <= 12; h++) {
+    const opt = document.createElement("option");
+    opt.value = h;
+    opt.textContent = `${h} Std.`;
+    $("setSoakHours").appendChild(opt);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add("hidden"), 3200);
+  }
+
+  function subtractMinutes(hhmm, mins) {
+    const [h, m] = (hhmm || "07:00").split(":").map(Number);
+    let total = (h * 60 + m - mins) % 1440;
+    if (total < 0) total += 1440;
+    const nh = String(Math.floor(total / 60)).padStart(2, "0");
+    const nm = String(total % 60).padStart(2, "0");
+    return `${nh}:${nm}`;
+  }
+
+  function formatDuration(mins) {
+    const h = Math.floor(mins / 60);
+    const m = String(mins % 60).padStart(2, "0");
+    return `${h} Std. ${m} Min.`;
+  }
+
+  function formatAgo(isoStr) {
+    if (!isoStr) return "nie";
+    const sec = Math.max(0, Math.round((Date.now() - new Date(isoStr).getTime()) / 1000));
+    if (sec < 60) return `vor ${sec} Sek.`;
+    const min = Math.round(sec / 60);
+    if (min < 60) return `vor ${min} Min.`;
+    const hrs = Math.round(min / 60);
+    return `vor ${hrs} Std.`;
+  }
+
+  // AUTH
+  async function checkSession() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      enterApp(session.user);
+    } else {
+      $("loginView").classList.remove("hidden");
+      $("appView").classList.add("hidden");
+    }
+  }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("loginError").classList.add("hidden");
+    $("loginBtn").disabled = true;
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $("emailInput").value.trim(),
+      password: $("passwordInput").value
+    });
+    $("loginBtn").disabled = false;
+    if (error) {
+      $("loginError").textContent = "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.";
+      $("loginError").classList.remove("hidden");
+      return;
+    }
+    enterApp(data.user);
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    clearInterval(pollTimer);
+    await sb.auth.signOut();
+    currentUser = null;
+    $("appView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+  });
+
+  function enterApp(user) {
+    currentUser = user;
+    $("userEmailLabel").textContent = user.email;
+    $("loginView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    loadAll();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(loadAll, 15000);
+  }
+
+  // TABS
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+  $("jumpToSettingsBtn").addEventListener("click", () => switchTab("settings"));
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    ["feedings", "settings", "logs"].forEach((t) => {
+      $(`tab-${t}`).classList.toggle("hidden", t !== name);
+    });
+  }
+
+  // DATEN LADEN
+  async function loadAll() {
+    const [sRes, fRes, stRes, lRes] = await Promise.all([
+      sb.from("settings").select("*").eq("id", 1).single(),
+      sb.from("feedings").select("*").order("id"),
+      sb.from("device_status").select("*").eq("id", 1).single(),
+      sb.from("logs").select("*").order("created_at", { ascending: false }).limit(25)
+    ]);
+
+    if (sRes.data) { appSettings = sRes.data; renderSettings(); }
+    if (fRes.data) { feedingsData = fRes.data; renderFeedings(); }
+    if (stRes.data) { statusData = stRes.data; renderStatus(); }
+    if (lRes.data) { renderLogs(lRes.data); }
+    renderGlobalAlert();
+  }
+
+  $("refreshBtn").addEventListener("click", () => { loadAll(); showToast("Aktualisiert"); });
+  $("reloadLogsBtn").addEventListener("click", () => { loadAll(); showToast("Protokoll geladen"); });
+
+  // STATUS RENDERN
+  function renderStatus() {
+    const st = statusData || {};
+    const pollAllowanceSec = (appSettings?.power_mode === "hybrid" ? (appSettings.sleep_poll_min + 3) : 2) * 60;
+
+    // 1. Online-Status
+    if (!st.last_seen) {
+      $("onlineVal").innerHTML = `<span class="dot dot-gray"></span> Warte auf ESP32`;
+      $("onlineSub").textContent = "Gerät war noch nicht verbunden";
+    } else {
+      const ageSec = Math.round((Date.now() - new Date(st.last_seen).getTime()) / 1000);
+      if (ageSec <= 90) {
+        $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Online`;
+      } else if (ageSec <= pollAllowanceSec) {
+        $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Sparmodus OK`;
+      } else {
+        $("onlineVal").innerHTML = `<span class="dot dot-red"></span> Offline`;
+      }
+      const rssiTxt = st.wifi_rssi != null ? ` · WLAN ${st.wifi_rssi} dBm` : "";
+      $("onlineSub").textContent = `Letzte Meldung ${formatAgo(st.last_seen)}${rssiTxt}`;
+    }
+
+    // 2. Uhrzeit & Synchronitäts-Check
+    if (!st.rtc_unix && !st.rtc_time_str) {
+      $("clockVal").textContent = "--:--";
+      $("clockSub").textContent = "Noch keine ESP-Uhrzeit";
+    } else {
+      const displayClock = st.rtc_time_str || new Date(st.rtc_unix * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      if (st.rtc_unix && st.last_seen) {
+        const seenUnix = Math.round(new Date(st.last_seen).getTime() / 1000);
+        const driftSec = Math.abs(seenUnix - Number(st.rtc_unix));
+        if (driftSec <= 60) {
+          $("clockVal").innerHTML = `<span class="dot dot-green"></span> ${escapeHtml(displayClock)}`;
+          $("clockSub").textContent = "Synchron mit Echtzeit";
+        } else {
+          $("clockVal").innerHTML = `<span class="dot dot-amber"></span> ${escapeHtml(displayClock)}`;
+          $("clockSub").textContent = `Abweichung: ca. ${Math.round(driftSec / 60)} Min.!`;
+        }
+      } else {
+        $("clockVal").textContent = displayClock;
+        $("clockSub").textContent = "Gemeldete RTC-Zeit";
+      }
+    }
+
+    // 3. Batteriespannung (nur anzeigen, wenn Sensor angeschlossen)
+    const bCard = $("batteryCard");
+    if (st.battery_voltage == null) {
+      bCard.classList.add("hidden");
+    } else {
+      bCard.classList.remove("hidden");
+      const v = Number(st.battery_voltage);
+      const src = appSettings?.power_source || "battery_lead";
+      const dipTxt = st.min_load_voltage ? ` · Unter Last: ${Number(st.min_load_voltage).toFixed(1)} V` : "";
+
+      if (src === "mains") {
+        $("batteryLabel").textContent = "Netzteil (230 V)";
+        $("batteryVal").innerHTML = `<span class="dot dot-green"></span> ${v.toFixed(2)} V`;
+        $("batteryBarWrap").classList.add("hidden");
+        $("batterySub").textContent = `Netzbetrieb${dipTxt}`;
+      } else {
+        $("batteryLabel").textContent = src === "battery_lifepo4" ? "LiFePO4-Akku" : "12V-Autobatterie";
+        $("batteryBarWrap").classList.remove("hidden");
+        const minV = src === "battery_lifepo4" ? 12.0 : 11.7;
+        const maxV = src === "battery_lifepo4" ? 13.4 : 12.7;
+        const pct = Math.max(0, Math.min(100, Math.round(((v - minV) / (maxV - minV)) * 100)));
+        const warnV = src === "battery_lifepo4" ? 12.8 : 12.1;
+        const critV = src === "battery_lifepo4" ? 12.4 : 11.8;
+
+        let dotClass = "dot-green", color = "var(--green)", hint = `ca. ${pct} % geladen`;
+        if (v <= critV) { dotClass = "dot-red"; color = "var(--red)"; hint = "Batterie dringend laden!"; }
+        else if (v <= warnV) { dotClass = "dot-amber"; color = "var(--amber)"; hint = "Batterie bald laden"; }
+
+        $("batteryVal").innerHTML = `<span class="dot ${dotClass}"></span> ${v.toFixed(2)} V`;
+        $("batteryFill").style.width = `${pct}%`;
+        $("batteryFill").style.background = color;
+        $("batterySub").textContent = `${hint}${dipTxt}`;
+      }
+    }
+  }
+
+  function renderGlobalAlert() {
+    const errors = feedingsData.filter((f) => f.last_error);
+    const el = $("globalAlert");
+    if (errors.length > 0) {
+      el.classList.remove("hidden");
+      el.innerHTML = `<span>⚠️ ${errors.length} Störung(en): ${escapeHtml(errors[0].name)} – ${escapeHtml(errors[0].last_error)}</span>`;
+    } else {
+      el.classList.add("hidden");
+    }
+  }
+
+  // FÜTTERUNGEN RENDERN
+  function renderFeedings() {
+    const soakMin = appSettings?.default_soak_minutes ?? 180;
+    $("soakBannerVal").textContent = formatDuration(soakMin);
+
+    const wrap = $("feedingsList");
+    wrap.innerHTML = "";
+
+    feedingsData.forEach((f) => {
+      const calcCobTime = f.custom_soak ? f.cob_time : subtractMinutes(f.lid_time, soakMin);
+      const lidBadge = f.lid_state === "closed"
+        ? `<span class="badge badge-closed">🔒 Deckel ZU</span>`
+        : f.lid_state === "open"
+        ? `<span class="badge badge-open">🔓 Deckel OFFEN</span>`
+        : `<span class="badge badge-unknown">• Sensor n. v.</span>`;
+
+      const card = document.createElement("div");
+      card.className = `card ${!f.enabled ? "disabled-card" : ""} ${f.last_error ? "has-error" : ""}`;
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-title-group">
+            <span class="card-title">${escapeHtml(f.name)}</span>
+            ${lidBadge}
+          </div>
+          <label class="switch" title="Fütterung aktivieren">
+            <input type="checkbox" ${f.enabled ? "checked" : ""} data-field="enabled" data-id="${f.id}" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        ${f.last_error ? `
+          <div class="error-strip">
+            <span>⚠️ ${escapeHtml(f.last_error)}</span>
+            <button class="btn btn-outline btn-sm" data-clear-error="${f.id}">OK</button>
+          </div>
+        ` : ""}
+
+        <div class="times-grid">
+          <div class="time-box">
+            <div class="time-box-head">
+              <span>1. Cobs ins Wasser</span>
+              <span>Ch ${f.cob_channel}</span>
+            </div>
+            <input type="time" class="time-input" value="${escapeHtml(calcCobTime)}"
+              ${!f.custom_soak ? "disabled" : ""} data-field="cob_time" data-id="${f.id}" />
+            <div class="time-hint">${f.custom_soak ? "Eigene Abwurfzeit" : `Auto (−${formatDuration(soakMin)})`}</div>
+          </div>
+
+          <div class="time-box">
+            <div class="time-box-head">
+              <span>2. Fressdeckel auf</span>
+              <span>Ch ${f.lid_channel}</span>
+            </div>
+            <input type="time" class="time-input" value="${escapeHtml(f.lid_time)}"
+              data-field="lid_time" data-id="${f.id}" />
+            <div class="time-hint">${f.lid_state === "closed" ? "Bereit für Fütterung" : "Auto-Retry aktiv"}</div>
+          </div>
+        </div>
+
+        <div class="sub-controls">
+          <label class="check-inline">
+            <input type="checkbox" ${f.custom_soak ? "checked" : ""} data-field="custom_soak" data-id="${f.id}" />
+            Eigene Einweichzeit
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" ${f.cob_enabled ? "checked" : ""} data-field="cob_enabled" data-id="${f.id}" />
+            Cobs aktiv
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" ${f.lid_enabled ? "checked" : ""} data-field="lid_enabled" data-id="${f.id}" />
+            Deckel aktiv
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-teal" data-trigger="cob" data-id="${f.id}">💧 Cobs abwerfen</button>
+          <button class="btn btn-green" data-trigger="lid" data-id="${f.id}">⬆️ Deckel öffnen</button>
+        </div>
+      `;
+      wrap.appendChild(card);
+    });
+  }
+
+  // ÄNDERUNGEN AN FÜTTERUNGEN SPEICHERN
+  $("feedingsList").addEventListener("change", async (e) => {
+    const id = Number(e.target.dataset.id);
+    const field = e.target.dataset.field;
+    if (!id || !field) return;
+
+    const f = feedingsData.find((x) => x.id === id);
+    if (!f) return;
+
+    const soakMin = appSettings?.default_soak_minutes ?? 180;
+    const patch = { updated_at: new Date().toISOString() };
+
+    if (e.target.type === "checkbox") {
+      patch[field] = e.target.checked;
+      if (field === "custom_soak" && !e.target.checked) {
+        patch.cob_time = subtractMinutes(f.lid_time, soakMin);
+      }
+    } else {
+      patch[field] = e.target.value;
+      if (field === "lid_time" && !f.custom_soak) {
+        patch.cob_time = subtractMinutes(e.target.value, soakMin);
+      }
+    }
+
+    const { error } = await sb.from("feedings").update(patch).eq("id", id);
+    if (error) { showToast("Fehler beim Speichern!"); return; }
+    showToast(`${f.name} gespeichert`);
+    loadAll();
+  });
+
+  // BUTTON-KLICKS IN FÜTTERUNGEN (Not-Auslösung & Fehler quittieren)
+  $("feedingsList").addEventListener("click", async (e) => {
+    const clearId = e.target.dataset.clearError;
+    if (clearId) {
+      await sb.from("feedings").update({ last_error: null }).eq("id", Number(clearId));
+      showToast("Störung quittiert");
+      loadAll();
+      return;
+    }
+
+    const action = e.target.dataset.trigger;
+    const id = Number(e.target.dataset.id);
+    if (!action || !id) return;
+
+    const f = feedingsData.find((x) => x.id === id);
+    if (!f) return;
+
+    const isCob = action === "cob";
+    $("modalTitle").textContent = isCob ? `${f.name}: Cobs jetzt abwerfen?` : `${f.name}: Deckel jetzt öffnen?`;
+    $("modalText").textContent = isCob
+      ? `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an das Heucobs-Fach (Kanal ${f.cob_channel}).`
+      : `Sendet einen ${((appSettings?.pulse_ms || 1000) / 1000).toFixed(1)}-Sekunden-Impuls an den Fressdeckel (Kanal ${f.lid_channel}).`;
+
+    const warnEl = $("modalWarn");
+    if (isCob && f.lid_state === "open") {
+      warnEl.textContent = "Achtung: Der Fressdeckel meldet aktuell OFFEN! Trockene Heucobs könnten ins offene Fach fallen.";
+      warnEl.classList.remove("hidden");
+    } else {
+      warnEl.classList.add("hidden");
+    }
+
+    pendingModalAction = { feeding: f, action };
+    $("confirmModal").classList.remove("hidden");
+  });
+
+  $("modalCancel").addEventListener("click", () => {
+    pendingModalAction = null;
+    $("confirmModal").classList.add("hidden");
+  });
+
+  $("modalConfirm").addEventListener("click", async () => {
+    if (!pendingModalAction) return;
+    const { feeding, action } = pendingModalAction;
+    const channel = action === "cob" ? feeding.cob_channel : feeding.lid_channel;
+
+    $("modalConfirm").disabled = true;
+    const { error } = await sb.from("commands").insert({
+      feeding_id: feeding.id,
+      action,
+      channel,
+      created_by: currentUser?.email || "Web-App"
+    });
+    $("modalConfirm").disabled = false;
+    $("confirmModal").classList.add("hidden");
+    pendingModalAction = null;
+
+    if (error) {
+      showToast("Befehl konnte nicht gesendet werden.");
+      return;
+    }
+
+    const note = appSettings?.power_mode === "hybrid"
+      ? "Befehl gesendet (ESP32 führt ihn sofort oder beim nächsten Aufwachen aus)"
+      : "Befehl gesendet – ESP32 löst aus…";
+    showToast(note);
+    setTimeout(loadAll, 3000);
+  });
+
+  // EINSTELLUNGEN RENDERN & SPEICHERN
+  function renderSettings() {
+    if (!appSettings) return;
+    const mins = appSettings.default_soak_minutes;
+    $("setSoakHours").value = Math.floor(mins / 60);
+    $("setSoakMins").value = mins % 60;
+    $("setPulseMs").value = appSettings.pulse_ms;
+    $("setBlockCobIfOpen").checked = appSettings.block_cob_if_lid_open;
+    $("setRetryEnabled").checked = appSettings.retry_enabled;
+    $("setRetryMax").value = appSettings.retry_max_attempts;
+    $("setRetryInterval").value = appSettings.retry_interval_min;
+    $("setPowerSource").value = appSettings.power_source;
+    $("setPowerMode").value = appSettings.power_mode;
+    $("setSleepPoll").value = appSettings.sleep_poll_min;
+  }
+
+  $("saveSettingsBtn").addEventListener("click", async () => {
+    const newSoak = Number($("setSoakHours").value) * 60 + Number($("setSoakMins").value);
+    if (newSoak < 15) { showToast("Einweichzeit mindestens 15 Minuten."); return; }
+
+    const patch = {
+      default_soak_minutes: newSoak,
+      pulse_ms: Number($("setPulseMs").value),
+      block_cob_if_lid_open: $("setBlockCobIfOpen").checked,
+      retry_enabled: $("setRetryEnabled").checked,
+      retry_max_attempts: Number($("setRetryMax").value),
+      retry_interval_min: Number($("setRetryInterval").value),
+      power_source: $("setPowerSource").value,
+      power_mode: $("setPowerMode").value,
+      sleep_poll_min: Number($("setSleepPoll").value),
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await sb.from("settings").update(patch).eq("id", 1);
+    if (error) { showToast("Fehler beim Speichern!"); return; }
+
+    // Alle nicht-individuellen Fütterungen direkt auf neue Einweichzeit umrechnen
+    for (const f of feedingsData) {
+      if (!f.custom_soak) {
+        await sb.from("feedings").update({
+          cob_time: subtractMinutes(f.lid_time, newSoak),
+          updated_at: new Date().toISOString()
+        }).eq("id", f.id);
+      }
+    }
+
+    showToast("Einstellungen & Einweichzeiten aktualisiert");
+    loadAll();
+  });
+
+  // PROTOKOLL RENDERN
+  function renderLogs(rows) {
+    const list = $("logsList");
+    if (!rows.length) {
+      list.innerHTML = `<p style="color:var(--muted);">Noch keine Einträge vorhanden.</p>`;
+      return;
+    }
+    list.innerHTML = rows.map((r) => {
+      const t = new Date(r.created_at).toLocaleString("de-DE", {
+        day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+      });
+      const amp = r.measured_amp != null ? ` (${Number(r.measured_amp).toFixed(1)} A)` : "";
+      return `
+        <div class="log-item">
+          <span class="log-tag lvl-${escapeHtml(r.level)}">${escapeHtml(r.level)}</span>
+          <div>
+            <div>${escapeHtml(r.message)}${escapeHtml(amp)}</div>
+            <div class="log-time">${t}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
