@@ -14,321 +14,461 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --navy: #0B2545;
-      --navy-soft: #16375f;
-      --teal: #0E86A8;
-      --teal-light: #e7f5f9;
-      --green: #5BB32E;
-      --green-light: #eef8e8;
-      --amber: #d97706;
-      --amber-light: #fef3c7;
-      --red: #dc2626;
-      --red-light: #fee2e2;
-      --bg: #f3f6fa;
-      --card: #ffffff;
-      --border: #dde5ee;
-      --text: #10243a;
-      --muted: #60748a;
-      --radius: 16px;
+      --navy: #0B2545; --teal: #0E86A8; --teal-light: #e7f5f9;
+      --green: #5BB32E; --green-light: #eef8e8; --amber: #d97706;
+      --amber-light: #fef3c7; --red: #dc2626; --red-light: #fee2e2;
+      --bg: #f3f6fa; --card: #ffffff; --border: #dde5ee;
+      --text: #10243a; --muted: #60748a; --radius: 16px;
     }
-
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      padding-bottom: 40px;
-    }
-
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; padding-bottom: 40px; }
     .hidden { display: none !important; }
-
-    /* Login */
-    .login-wrap {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: linear-gradient(160deg, #eaf4f8 0%, #f3f6fa 60%, #edf7e8 100%);
-    }
-    .login-card {
-      width: 100%;
-      max-width: 390px;
-      background: var(--card);
-      border-radius: 22px;
-      padding: 28px 24px;
-      box-shadow: 0 12px 32px rgba(11, 37, 69, 0.10);
-      text-align: center;
-    }
-    .login-logo {
-      width: 155px;
-      max-width: 60%;
-      height: auto;
-      margin: 0 auto 8px;
-      display: block;
-    }
-    .login-sub { color: var(--muted); font-size: 0.92rem; margin: 0 0 22px; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(160deg, #eaf4f8 0%, #f3f6fa 60%, #edf7e8 100%); }
+    .login-card { width: 100%; max-width: 390px; background: var(--card); border-radius: 22px; padding: 28px 24px; box-shadow: 0 12px 32px rgba(11,37,69,.10); text-align: center; }
+    .login-logo { width: 155px; max-width: 60%; height: auto; margin: 0 auto 8px; display: block; }
+    .login-sub { color: var(--muted); font-size: .92rem; margin: 0 0 22px; }
     .field { text-align: left; margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--navy); }
-    .field input, .field select {
-      width: 100%;
-      padding: 12px 13px;
-      border: 1.5px solid var(--border);
-      border-radius: 11px;
-      font-size: 1rem;
-      background: #fff;
-      color: var(--text);
-    }
+    .field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 5px; color: var(--navy); }
+    .field input, .field select { width: 100%; padding: 12px 13px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 1rem; background: #fff; color: var(--text); }
     .field input:focus, .field select:focus { outline: none; border-color: var(--teal); }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: none;
-      border-radius: 11px;
-      padding: 11px 15px;
-      font-size: 0.94rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.08s ease, opacity 0.15s ease;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 11px; padding: 11px 15px; font-size: .94rem; font-weight: 600; cursor: pointer; transition: transform .08s ease, opacity .15s ease; }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
     .btn-primary { background: var(--navy); color: #fff; width: 100%; }
     .btn-teal { background: var(--teal); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); }
-    .btn-sm { padding: 7px 11px; font-size: 0.84rem; border-radius: 9px; }
-
-    /* Header */
-    header {
-      background: var(--navy);
-      color: #fff;
-      padding: 12px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      box-shadow: 0 3px 12px rgba(11, 37, 69, 0.16);
-    }
-    .header-inner {
-      max-width: 780px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .btn-sm { padding: 7px 11px; font-size: .84rem; border-radius: 9px; }
+    header { background: var(--navy); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 3px 12px rgba(11,37,69,.16); }
+    .header-inner { max-width: 780px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand img {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: #fff;
-      padding: 2px;
-      object-fit: contain;
-    }
-    .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.2px; }
-    .brand-user { font-size: 0.74rem; color: #b7ccdf; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; background: #fff; padding: 2px; object-fit: contain; }
+    .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: .2px; }
+    .brand-user { font-size: .74rem; color: #b7ccdf; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .header-actions { display: flex; gap: 8px; }
-    .icon-btn {
-      background: rgba(255,255,255,0.13);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
+    .icon-btn { background: rgba(255,255,255,.13); color: #fff; border: none; border-radius: 10px; padding: 8px 11px; font-size: .85rem; font-weight: 600; cursor: pointer; }
     main { max-width: 780px; margin: 0 auto; padding: 14px; }
-
-    /* Status Strip */
-    .status-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-    }
-    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    .stat-label { font-size: .76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
     .stat-val { font-size: 1.05rem; font-weight: 800; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .stat-sub { font-size: .78rem; color: var(--muted); margin-top: 2px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-    .dot-green { background: var(--green); }
-    .dot-amber { background: var(--amber); }
-    .dot-red { background: var(--red); }
-    .dot-gray { background: #94a3b8; }
-
-    .batt-bar {
-      height: 7px;
-      background: #e2e8f0;
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .batt-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-
-    /* Alert Banner */
-    .banner {
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .dot-green { background: var(--green); } .dot-amber { background: var(--amber); } .dot-red { background: var(--red); } .dot-gray { background: #94a3b8; }
+    .batt-bar { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .batt-fill { height: 100%; border-radius: 99px; transition: width .3s ease; }
+    .banner { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: .9rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .banner-error { background: var(--red-light); color: #991b1b; border: 1px solid #fecaca; }
-
-    /* Tabs */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: #e5edf5;
-      padding: 5px;
-      border-radius: 13px;
-      margin-bottom: 14px;
-    }
-    .tab-btn {
-      border: none;
-      background: transparent;
-      padding: 9px 6px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .tab-btn.active { background: #fff; color: var(--navy); box-shadow: 0 2px 6px rgba(11,37,69,0.08); }
-
-    /* Quick Soak Bar */
-    .soak-strip {
-      background: var(--teal-light);
-      border: 1px solid #bfe3ee;
-      border-radius: 14px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.9rem;
-    }
-
-    /* Feeding Card */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(11, 37, 69, 0.04);
-    }
-    .card.disabled-card { opacity: 0.68; }
-    .card.has-error { border-color: #f87171; box-shadow: 0 0 0 2px rgba(220,38,38,0.08); }
-
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e5edf5; padding: 5px; border-radius: 13px; margin-bottom: 14px; }
+    .tab-btn { border: none; background: transparent; padding: 9px 6px; border-radius: 10px; font-weight: 700; font-size: .88rem; color: var(--muted); cursor: pointer; }
+    .tab-btn.active { background: #fff; color: var(--navy); box-shadow: 0 2px 6px rgba(11,37,69,.08); }
+    .soak-strip { background: var(--teal-light); border: 1px solid #bfe3ee; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: .9rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(11,37,69,.04); }
+    .card.disabled-card { opacity: .68; }
+    .card.has-error { border-color: #f87171; box-shadow: 0 0 0 2px rgba(220,38,38,.08); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .card-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .card-title { font-size: 1.06rem; font-weight: 800; color: var(--navy); }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 99px;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; font-size: .76rem; font-weight: 700; }
     .badge-closed { background: var(--green-light); color: #2f6f12; }
     .badge-open { background: var(--teal-light); color: #0a5f78; }
     .badge-unknown { background: #eef2f6; color: var(--muted); }
-
-    /* Toggle Switch */
     .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; inset: 0;
-      background: #cbd5e1; border-radius: 99px; transition: 0.2s;
-    }
-    .slider:before {
-      position: absolute; content: ""; height: 20px; width: 20px;
-      left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-    }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 99px; transition: .2s; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
     .switch input:checked + .slider { background: var(--green); }
     .switch input:checked + .slider:before { transform: translateX(20px); }
-
-    .times-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .time-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-    }
-    .time-box-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-    .time-input {
-      width: 100%;
-      padding: 8px;
-      border: 1.5px solid var(--border);
-      border-radius: 9px;
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--navy);
-      background: #fff;
-    }
+    .times-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .time-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .time-box-head { display: flex; align-items: center; justify-content: space-between; font-size: .78rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .time-input { width: 100%; padding: 8px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 1.08rem; font-weight: 700; color: var(--navy); background: #fff; }
     .time-input:disabled { background: #eef3f8; color: #475569; }
-    .time-hint { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
-
-    .sub-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-      font-size: 0.83rem;
-      color: var(--muted);
-    }
+    .time-hint { font-size: .74rem; color: var(--muted); margin-top: 5px; }
+    .sub-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: .83rem; color: var(--muted); }
     .check-inline { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text); }
+    .error-strip { background: var(--red-light); color: #991b1b; border-radius: 10px; padding: 8px 10px; font-size: .84rem; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .settings-grid { grid-template-columns: 1fr; } }
+    .log-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #edf2f7; font-size: .88rem; }
+    .log-item:last-child { border-bottom: none; }
+    .log-tag { font-size: .72rem; font-weight: 800; padding: 3px 7px; border-radius: 7px; text-transform: uppercase; flex-shrink: 0; margin-top: 2px; }
+    .lvl-ok { background: var(--green-light); color: #2f6f12; }
+    .lvl-info { background: var(--teal-light); color: #0a5f78; }
+    .lvl-warn { background: var(--amber-light); color: #92400e; }
+    .lvl-error { background: var(--red-light); color: #991b1b; }
+    .log-time { font-size: .76rem; color: var(--muted); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(11,37,69,.55); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50; }
+    .modal { background: #fff; border-radius: 18px; max-width: 380px; width: 100%; padding: 20px; box-shadow: 0 20px 45px rgba(0,0,0,.22); }
+    .modal h3 { margin: 0 0 8px; color: var(--navy); }
+    .modal p { margin: 0 0 16px; color: var(--muted); font-size: .93rem; }
+    .modal-warn { background: var(--red-light); color: #991b1b; padding: 10px; border-radius: 10px; font-size: .86rem; font-weight: 700; margin-bottom: 14px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 99px; font-size: .9rem; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 60; max-width: 92vw; text-align: center; }
+  </style>
+</head>
+<body>
 
-    .error-strip {
-      background: var(--red-light);
-      color: #991b1b;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 0.84rem;
+<section id="loginView" class="login-wrap">
+  <div class="login-card">
+    <img src="logo.png" alt="CobDrop Logo" class="login-logo" onerror="this.style.display='none'" />
+    <p class="login-sub">Passwortgeschützte Heucobs-Steuerung</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="emailInput">E-Mail</label>
+        <input id="emailInput" type="email" autocomplete="username" required placeholder="name@beispiel.de" />
+      </div>
+      <div class="field">
+        <label for="passwordInput">Passwort</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" required placeholder="••••••••" />
+      </div>
+      <div id="loginError" class="error-strip hidden" style="justify-content:center;"></div>
+      <button type="submit" id="loginBtn" class="btn btn-primary">Anmelden</button>
+    </form>
+  </div>
+</section>
+
+<section id="appView" class="hidden">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="icon.jpeg" alt="CobDrop" onerror="this.style.display='none'" />
+        <div>
+          <div class="brand-title">CobDrop</div>
+          <div id="userEmailLabel" class="brand-user"></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" title="Aktualisieren">↻</button>
+        <button class="icon-btn" id="logoutBtn">Abmelden</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="globalAlert" class="banner banner-error hidden"></div>
+
+    <div class="status-grid">
+      <div class="stat-card">
+        <div class="stat-label">Steuerung (ESP32)</div>
+        <div class="stat-val" id="onlineVal"><span class="dot dot-gray"></span> Warte…</div>
+        <div class="stat-sub" id="onlineSub">Noch keine Meldung</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">ESP-Uhrzeit (DS3231)</div>
+        <div class="stat-val" id="clockVal">--:--</div>
+        <div class="stat-sub" id="clockSub">Synchronität unbekannt</div>
+      </div>
+      <div class="stat-card hidden" id="batteryCard">
+        <div class="stat-label" id="batteryLabel">Stromversorgung</div>
+        <div class="stat-val" id="batteryVal">-- V</div>
+        <div class="batt-bar" id="batteryBarWrap"><div class="batt-fill" id="batteryFill" style="width:0%"></div></div>
+        <div class="stat-sub" id="batterySub"></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="feedings">Fütterungen</button>
+      <button class="tab-btn" data-tab="settings">Einstellungen</button>
+      <button class="tab-btn" data-tab="logs">Protokoll</button>
+    </div>
+
+    <div id="tab-feedings">
+      <div class="soak-strip">
+        <div><strong>Standard-Einweichzeit:</strong> <span id="soakBannerVal">3 Std. 00 Min.</span></div>
+        <button class="btn btn-outline btn-sm" id="jumpToSettingsBtn">Ändern</button>
+      </div>
+      <div id="feedingsList"></div>
+    </div>
+
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Einweichzeit & Sicherheit</h3>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="setSoakHours">Standard-Einweichzeit (Stunden)</label>
+            <select id="setSoakHours"></select>
+          </div>
+          <div class="field">
+            <label for="setSoakMins">Zusätzliche Minuten</label>
+            <select id="setSoakMins">
+              <option value="0">00 Min.</option><option value="15">15 Min.</option>
+              <option value="30">30 Min.</option><option value="45">45 Min.</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setPulseMs">Schloss-Impulsdauer (Durchbrenn-Schutz)</label>
+            <select id="setPulseMs">
+              <option value="600">0,6 Sekunden</option><option value="800">0,8 Sekunden</option>
+              <option value="1000">1,0 Sekunde (Standard)</option><option value="1200">1,2 Sekunden</option>
+              <option value="1500">1,5 Sekunden (Max.)</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:center; padding-top:20px;">
+            <label class="check-inline"><input type="checkbox" id="setBlockCobIfOpen" /> Cobs-Abwurf sperren, wenn Deckel schon offen</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Auto-Retry (Fressdeckel)</h3>
+        <p style="font-size:.86rem; color:var(--muted); margin-top:0;">Prüft per Magnetkontakt, ob der Deckel wirklich hochgesprungen ist, und löst sonst automatisch erneut aus.</p>
+        <div class="settings-grid">
+          <div class="field" style="display:flex; align-items:center;">
+            <label class="check-inline"><input type="checkbox" id="setRetryEnabled" /> Automatisches Nachauslösen aktiv</label>
+          </div>
+          <div></div>
+          <div class="field">
+            <label for="setRetryMax">Max. Versuche gesamt</label>
+            <select id="setRetryMax">
+              <option value="2">2 Versuche</option><option value="3">3 Versuche (Empfohlen)</option>
+              <option value="4">4 Versuche</option><option value="5">5 Versuche</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setRetryInterval">Wartezeit zwischen Versuchen</label>
+            <select id="setRetryInterval">
+              <option value="1">1 Minute</option><option value="2">2 Minuten (Empfohlen)</option>
+              <option value="3">3 Minuten</option><option value="5">5 Minuten</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--navy);">Stromversorgung & Akku-Sparmodus</h3>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="setPowerSource">Angeschlossene Stromquelle</label>
+            <select id="setPowerSource">
+              <option value="battery_lead">12V Autobatterie (Blei / AGM)</option>
+              <option value="battery_lifepo4">12V LiFePO4-Akku</option>
+              <option value="mains">230V Netzteil (kein Akku-Alarm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setPowerMode">WLAN-Modus</label>
+            <select id="setPowerMode">
+              <option value="hybrid">Fütterungs-Hybrid (stromsparend)</option>
+              <option value="always_on">Immer online (Netzteil / Sofort-Reaktion)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setSleepPoll">Aufwach-Intervall im Sparmodus</label>
+            <select id="setSleepPoll">
+              <option value="5">Alle 5 Minuten</option><option value="10">Alle 10 Minuten</option>
+              <option value="15">Alle 15 Minuten</option><option value="30">Alle 30 Minuten</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-green" style="width:100%; margin-top:6px;" id="saveSettingsBtn">Einstellungen speichern</button>
+      </div>
+    </div>
+
+    <div id="tab-logs" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; color:var(--navy);">Letzte Ereignisse & Fehler</h3>
+          <button class="btn btn-outline btn-sm" id="reloadLogsBtn">Neu laden</button>
+        </div>
+        <div id="logsList"><p style="color:var(--muted);">Noch keine Einträge vorhanden.</p></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<div id="confirmModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 id="modalTitle">Aktion bestätigen</h3>
+    <div id="modalWarn" class="modal-warn hidden"></div>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="modalCancel">Abbrechen</button>
+      <button class="btn btn-teal" id="modalConfirm">Jetzt auslösen</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const SUPABASE_URL = "https://hpixaehxvvrswialqgyb.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mEDl5c0HZVmXhUOFjoTmtA_5kqOrJay";
+
+  const $ = (id) => document.getElementById(id);
+
+  const hasSdk = typeof window.supabase !== "undefined";
+  const isKeyConfigured =
+    SUPABASE_PUBLISHABLE_KEY.trim() !== "" &&
+    !SUPABASE_PUBLISHABLE_KEY.includes("DEIN_KEY");
+
+  const sb = (hasSdk && isKeyConfigured)
+    ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim())
+    : null;
+
+  let currentUser = null;
+  let appSettings = null;
+  let feedingsData = [];
+  let statusData = null;
+  let pendingModalAction = null;
+  let pollTimer = null;
+
+  for (let h = 0; h <= 12; h++) {
+    const opt = document.createElement("option");
+    opt.value = h;
+    opt.textContent = `${h} Std.`;
+    $("setSoakHours").appendChild(opt);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add("hidden"), 3200);
+  }
+
+  function subtractMinutes(hhmm, mins) {
+    const [h, m] = (hhmm || "07:00").split(":").map(Number);
+    let total = (h * 60 + m - mins) % 1440;
+    if (total < 0) total += 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  function formatDuration(mins) {
+    return `${Math.floor(mins / 60)} Std. ${String(mins % 60).padStart(2, "0")} Min.`;
+  }
+
+  function formatAgo(isoStr) {
+    if (!isoStr) return "nie";
+    const sec = Math.max(0, Math.round((Date.now() - new Date(isoStr).getTime()) / 1000));
+    if (sec < 60) return `vor ${sec} Sek.`;
+    const min = Math.round(sec / 60);
+    if (min < 60) return `vor ${min} Min.`;
+    return `vor ${Math.round(min / 60)} Std.`;
+  }
+
+  async function checkSession() {
+    if (!hasSdk) {
+      $("loginError").textContent = "Supabase-Bibliothek konnte nicht geladen werden. Bitte Internet/Adblocker prüfen.";
+      $("loginError").classList.remove("hidden");
+      $("loginBtn").disabled = true;
+      return;
+    }
+    if (!sb) {
+      $("loginError").textContent = "Bitte zuerst deinen Publishable Key in der index.html eintragen.";
+      $("loginError").classList.remove("hidden");
+      $("loginBtn").disabled = true;
+      return;
+    }
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      enterApp(session.user);
+    } else {
+      $("loginView").classList.remove("hidden");
+      $("appView").classList.add("hidden");
+    }
+  }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!sb) return;
+    $("loginError").classList.add("hidden");
+    $("loginBtn").disabled = true;
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $("emailInput").value.trim(),
+      password: $("passwordInput").value
+    });
+    $("loginBtn").disabled = false;
+    if (error) {
+      $("loginError").textContent = "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.";
+      $("loginError").classList.remove("hidden");
+      return;
+    }
+    enterApp(data.user);
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    clearInterval(pollTimer);
+    if (sb) await sb.auth.signOut();
+    currentUser = null;
+    $("appView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+  });
+
+  function enterApp(user) {
+    currentUser = user;
+    $("userEmailLabel").textContent = user.email;
+    $("loginView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    loadAll(false);
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => loadAll(true), 15000);
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+  $("jumpToSettingsBtn").addEventListener("click", () => switchTab("settings"));
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    ["feedings", "settings", "logs"].forEach((t) => $(`tab-${t}`).classList.toggle("hidden", t !== name));
+    if (name === "settings" && appSettings) renderSettings();
+  }
+
+  async function loadAll(isBackground = false) {
+    if (!sb) return;
+    const [sRes, fRes, stRes, lRes] = await Promise.all([
+      sb.from("settings").select("*").eq("id", 1).single(),
+      sb.from("feedings").select("*").order("id"),
+      sb.from("device_status").select("*").eq("id", 1).single(),
+      sb.from("logs").select("*").order("created_at", { ascending: false }).limit(25)
+    ]);
+
+    const firstErr = sRes.error || fRes.error || stRes.error || lRes.error;
+    if (firstErr) {
+      console.error("Supabase-Ladefehler:", firstErr);
+      if (!isBackground) showToast("Daten konnten nicht geladen werden (SQL & Berechtigungen prüfen).");
+    }
+
+    if (sRes.data) {
+      const hadSettings = appSettings != null;
+      appSettings = sRes.data;
+      if (!isBackground || !hadSettings) renderSettings();
+    }
+    if (fRes.data) {
+      feedingsData = fRes.data;
+      const editingFeeding = $("feedingsList").contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+      if (!isBackground || !editingFeeding) renderFeedings();
+    }
+    if (stRes.data) {
+      statusData = stRes.data;
+      renderStatus();
+    }
+    if (lRes.data) renderLogs(lRes.data);
+    renderGlobalAlert();
+  }
+
+  $("refreshBtn").addEventListener("click", () => { loadAll(false); showToast("Aktualisiert"); });
+  $("reloadLogsBtn").addEventListener("click", () => { loadAll(false); showToast("Protokoll geladen"); });
+
+  function renderStatus() {
+    const st = statusData || {};
+    const pollAllowanceSec = (appSettings?.power_mode === "hybrid" ? (appSettings.sleep_poll_min + 3) : 2) * 60;
+
+    if (!st.last_seen) {
+      $("onlineVal").innerHTML = `<span class="dot dot-gray"></span> Warte auf ESP32`;
+      $("onlineSub").textContent = "Gerät war noch nicht verbunden";
+    } else {
+      const ageSec = Math.round((Date.now() - new Date(st.last_seen).getTime()) / 1000);
+      if (ageSec <= 90) $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Online`;
+      else if (ageSec <= pollAllowanceSec) $("onlineVal").innerHTML = `<span class="dot dot-green"></span> Sparmodus OK`;
+      else $("onlineVal").innerHTML = `<span class="dot dot-red"></span> Offline`;
