@@ -1,0 +1,114 @@
+-- Alte Tabellen bei Bedarf sauber zurücksetzen
+drop table if exists public.logs cascade;
+drop table if exists public.commands cascade;
+drop table if exists public.relays cascade;
+drop table if exists public.feedings cascade;
+drop table if exists public.device_status cascade;
+drop table if exists public.settings cascade;
+
+-- 1. Globale Einstellungen (genau 1 Zeile)
+create table public.settings (
+  id int primary key default 1 check (id = 1),
+  default_soak_minutes int not null default 180 check (default_soak_minutes between 15 and 720),
+  pulse_ms int not null default 1000 check (pulse_ms between 300 and 1500),
+  retry_enabled boolean not null default true,
+  retry_max_attempts int not null default 3 check (retry_max_attempts between 1 and 5),
+  retry_interval_min int not null default 2 check (retry_interval_min between 1 and 15),
+  block_cob_if_lid_open boolean not null default true,
+  power_source text not null default 'battery_lead'
+    check (power_source in ('battery_lead', 'battery_lifepo4', 'mains')),
+  power_mode text not null default 'hybrid'
+    check (power_mode in ('hybrid', 'always_on')),
+  sleep_poll_min int not null default 10 check (sleep_poll_min between 1 and 60),
+  updated_at timestamptz not null default now()
+);
+
+-- 2. Die 5 Fütterungen (jeweils 2 verknüpfte Kanäle: Cobs + Deckel)
+create table public.feedings (
+  id int primary key check (id between 1 and 5),
+  name text not null,
+  enabled boolean not null default false,
+  cob_channel int not null unique check (cob_channel between 1 and 10),
+  lid_channel int not null unique check (lid_channel between 1 and 10),
+  cob_enabled boolean not null default true,
+  lid_enabled boolean not null default true,
+  lid_time text not null default '07:00',
+  custom_soak boolean not null default false,
+  cob_time text not null default '04:00',
+  lid_state text not null default 'unknown'
+    check (lid_state in ('closed', 'open', 'unknown')),
+  lid_sensor_updated_at timestamptz,
+  last_error text,
+  updated_at timestamptz not null default now()
+);
+
+-- 3. Warteschlange für manuelle Fern-Auslösungen (neben der Kamera)
+create table public.commands (
+  id bigint generated always as identity primary key,
+  feeding_id int not null references public.feedings(id),
+  action text not null check (action in ('cob', 'lid')),
+  channel int not null check (channel between 1 and 10),
+  status text not null default 'pending'
+    check (status in ('pending', 'done', 'failed', 'expired')),
+  created_by text,
+  result_msg text,
+  created_at timestamptz not null default now(),
+  executed_at timestamptz
+);
+
+-- 4. Live-Status vom ESP32 (Uhrzeit, Akku, WLAN)
+create table public.device_status (
+  id int primary key default 1 check (id = 1),
+  last_seen timestamptz,
+  rtc_unix bigint,
+  rtc_time_str text,
+  battery_voltage numeric(4,2),
+  min_load_voltage numeric(4,2),
+  last_current_amp numeric(4,2),
+  wifi_rssi int,
+  active_power_mode text,
+  firmware_version text
+);
+
+-- 5. Ereignis- & Fehlerprotokoll
+create table public.logs (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  level text not null default 'info' check (level in ('info', 'ok', 'warn', 'error')),
+  feeding_id int references public.feedings(id),
+  message text not null,
+  measured_amp numeric(4,2)
+);
+
+-- Startdaten anlegen
+insert into public.settings (id) values (1);
+insert into public.device_status (id) values (1);
+
+insert into public.feedings (id, name, cob_channel, lid_channel, lid_time, cob_time, enabled) values
+  (1, 'Fütterung 1', 1,  2, '07:00', '04:00', false),
+  (2, 'Fütterung 2', 3,  4, '11:00', '08:00', false),
+  (3, 'Fütterung 3', 5,  6, '15:00', '12:00', false),
+  (4, 'Fütterung 4', 7,  8, '19:00', '16:00', false),
+  (5, 'Fütterung 5', 9, 10, '22:00', '19:00', false);
+
+-- Zugriffsschutz (Row Level Security): Nur eingeloggte Nutzer
+alter table public.settings enable row level security;
+alter table public.feedings enable row level security;
+alter table public.commands enable row level security;
+alter table public.device_status enable row level security;
+alter table public.logs enable row level security;
+
+create policy "Auth: settings voll" on public.settings
+  for all to authenticated using (true) with check (true);
+
+create policy "Auth: feedings voll" on public.feedings
+  for all to authenticated using (true) with check (true);
+
+create policy "Auth: commands voll" on public.commands
+  for all to authenticated using (true) with check (true);
+
+create policy "Auth: status lesen" on public.device_status
+  for select to authenticated using (true);
+
+create policy "Auth: logs lesen & schreiben" on public.logs
+  for all to authenticated using (true) with check (true);
